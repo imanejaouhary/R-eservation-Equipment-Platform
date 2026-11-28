@@ -58,6 +58,16 @@ export default function Layout({ children }) {
             >
               My bookings
             </Link>
+            <Link
+              to="/my-payments"
+              className={`px-3.5 py-1.5 rounded-lg transition-colors ${
+                isActive('/my-payments')
+                  ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
+              }`}
+            >
+              My payments
+            </Link>
           </nav>
 
           {/* Right Actions */}
@@ -115,6 +125,13 @@ export default function Layout({ children }) {
               className={`px-3 py-2 rounded-lg ${isActive('/my-reservations') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
             >
               My bookings
+            </Link>
+            <Link
+              to="/my-payments"
+              onClick={() => setMobileOpen(false)}
+              className={`px-3 py-2 rounded-lg ${isActive('/my-payments') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
+            >
+              My payments
             </Link>
           </div>
         )}

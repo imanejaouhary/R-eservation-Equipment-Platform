@@ -1,4 +1,4 @@
-# Modifications de l'Infrastructure Commune (Docker Compose & Spring Cloud)
+ # Modifications de l'Infrastructure Commune (Docker Compose & Spring Cloud)
 
 Ce document récapitule les évolutions apportées à l'infrastructure commune dans le cadre de l'intégration de `equipment-service` sur la branche `imane`, les raisons techniques associées, et les recommandations d'alignement pour les autres microservices de la plateforme.
 
