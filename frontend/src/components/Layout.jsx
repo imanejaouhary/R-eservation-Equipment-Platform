@@ -63,7 +63,7 @@ export default function Layout({ children }) {
           {/* Right Actions */}
           <div className="flex items-center gap-2.5">
             <button
-              onClick={() => navigate('/my-reservations')}
+              onClick={() => navigate('/agency/equipments')}
               className="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200/90 text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-2xs cursor-pointer"
             >
               <Plus size={14} className="text-[#1B6B3A]" />
