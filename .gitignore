@@ -34,3 +34,9 @@ backend/user-service/target/
 
 # VS Code settings
 .vscode/
+
+# Frontend dependencies and build files
+**/node_modules/
+**/dist/
+
+**/.vite/

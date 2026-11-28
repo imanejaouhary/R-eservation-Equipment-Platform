@@ -29,7 +29,9 @@ public class UserService {
     // ─── AUTHENTICATE / LOGIN ──────────────────────────────────────────────────
 
     public UserDTO authenticate(LoginRequest request) {
-        User user = userRepository.findByUsername(request.getUsername())
+        String identifier = request.getUsername().trim();
+        User user = userRepository.findByUsernameIgnoreCase(identifier)
+                .or(() -> userRepository.findByEmailIgnoreCase(identifier))
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Invalid username or password"));
 
