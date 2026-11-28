@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -7,9 +9,72 @@
     color: #111827;
   }
 
+  html.dark body {
+    background-color: #0B120E;
+    color: #F3F4F6;
+  }
+
   h1, h2, h3, .font-display {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   }
+}
+
+/* Global cohesive dark surfaces for cards, inputs, and text */
+:where(.dark) .bg-white {
+  background-color: #131D17;
+}
+:where(.dark) .bg-white\/95 {
+  background-color: rgba(19, 29, 23, 0.95);
+}
+:where(.dark) .bg-\[\#F6F7F2\] {
+  background-color: #0B120E;
+}
+:where(.dark) .bg-\[\#EDF7F0\] {
+  background-color: rgba(27, 107, 58, 0.2);
+}
+:where(.dark) .bg-\[\#FDF8EC\] {
+  background-color: rgba(217, 119, 6, 0.12);
+}
+:where(.dark) .bg-gray-50 {
+  background-color: #19261E;
+}
+:where(.dark) .bg-gray-100 {
+  background-color: #1F2E25;
+}
+:where(.dark) .border-gray-200,
+:where(.dark) .border-gray-200\/90,
+:where(.dark) .border-gray-200\/80,
+:where(.dark) .border-gray-100 {
+  border-color: #26382E;
+}
+:where(.dark) .border-\[\#F3E3BD\] {
+  border-color: rgba(217, 119, 6, 0.3);
+}
+:where(.dark) .text-gray-900,
+:where(.dark) .text-gray-800 {
+  color: #F3F4F6;
+}
+:where(.dark) .text-gray-700 {
+  color: #D1D5DB;
+}
+:where(.dark) .text-gray-600,
+:where(.dark) .text-gray-500 {
+  color: #9CA3AF;
+}
+:where(.dark) .text-\[\#1B6B3A\] {
+  color: #4ADE80;
+}
+:where(.dark) .bg-\[\#1B6B3A\] {
+  background-color: #1B6B3A;
+  color: #FFFFFF;
+}
+:where(.dark) .hover\:bg-gray-50:hover,
+:where(.dark) .hover\:bg-gray-100:hover {
+  background-color: #1F2E25;
+}
+:where(.dark) select option {
+  background-color: #131D17;
+  color: #F3F4F6;
 }
 
 .hero-stripes {

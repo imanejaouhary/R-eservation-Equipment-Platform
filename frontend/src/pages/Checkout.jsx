@@ -83,7 +83,15 @@ export default function Checkout() {
     setLoading(true)
     reservationApi
       .getReservationDetails(reservationId)
-      .then((res) => setReservation(res.data))
+      .then((res) => {
+        const data = res.data
+        const core = data?.reservation ?? data
+        setReservation({
+          ...core,
+          user: data?.user ?? core?.user,
+          equipment: data?.equipment ?? core?.equipment,
+        })
+      })
       .catch(() =>
         setError(
           'Could not load reservation details. Make sure the backend is running (port 8080).'
@@ -126,31 +134,24 @@ export default function Checkout() {
     setSubmitError(null)
 
     try {
-      const res = await paymentApi.confirmReservation(reservationId, { paymentMethod })
-      // Backend may return payment info directly or inside a data wrapper
-      const paymentData = res.data
-      const paymentId = paymentData?.paymentId ?? paymentData?.id ?? paymentData?.payment?.id
+      await paymentApi.confirmReservation(reservationId, { paymentMethod })
 
-      if (paymentId) {
-        navigate(`/payments/${paymentId}`)
-      } else {
-        // Fallback: try to get payment by reservation
-        try {
-          const paymentsRes = await paymentApi.getPaymentsByReservation(reservationId)
-          const payments = Array.isArray(paymentsRes.data)
-            ? paymentsRes.data
-            : paymentsRes.data?.content ?? []
-          const latest = payments[payments.length - 1]
-          if (latest?.id) {
-            navigate(`/payments/${latest.id}`)
-          } else {
-            // No payment ID returned — navigate to my-payments
-            navigate('/my-payments')
-          }
-        } catch {
-          navigate('/my-payments')
+      // confirmReservation returns the updated Reservation (whose .id is reservationId, not paymentId).
+      // Fetch the real payment record created for this reservation:
+      try {
+        const paymentsRes = await paymentApi.getPaymentsByReservation(reservationId)
+        const payments = Array.isArray(paymentsRes.data)
+          ? paymentsRes.data
+          : paymentsRes.data?.content ?? []
+        const latest = payments[payments.length - 1]
+        if (latest?.id) {
+          navigate(`/payments/${latest.id}`)
+          return
         }
+      } catch {
+        // fallback below
       }
+      navigate('/my-payments')
     } catch (err) {
       const status = err.response?.data?.status
       if (status === 'FAILED') {

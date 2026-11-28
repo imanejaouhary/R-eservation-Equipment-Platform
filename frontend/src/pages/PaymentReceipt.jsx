@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { paymentApi } from '../api/paymentApi'
+import { reservationApi } from '../api/reservationApi'
 import Layout from '../components/Layout'
 import { getEquipmentImage } from '../data/equipmentAssets'
 import {
@@ -66,7 +67,27 @@ export default function PaymentReceipt() {
     setLoading(true)
     paymentApi
       .getPaymentById(id)
-      .then((res) => setPayment(res.data))
+      .then(async (res) => {
+        const paymentData = res.data
+        if (paymentData?.reservationId) {
+          try {
+            const detRes = await reservationApi.getReservationDetails(
+              paymentData.reservationId
+            )
+            const det = detRes.data
+            setPayment({
+              ...paymentData,
+              reservation: det?.reservation ?? det,
+              equipment: det?.equipment,
+              user: det?.user,
+            })
+            return
+          } catch {
+            // still show payment receipt even if reservation details fail
+          }
+        }
+        setPayment(paymentData)
+      })
       .catch(() =>
         setError(
           'Could not load payment details. Make sure the backend is running (port 8080).'
@@ -118,16 +139,21 @@ export default function PaymentReceipt() {
   const cfg = STATUS_CONFIG[statusKey] ?? STATUS_CONFIG.PENDING
 
   const equipmentName =
+    payment?.equipment?.name ||
     payment?.equipmentName ||
     payment?.reservation?.equipmentName ||
     payment?.reservation?.equipment?.name ||
     `Equipment #${payment?.reservation?.equipmentId ?? ''}`
 
   const equipmentImageUrl =
+    payment?.equipment?.imageUrl ||
     payment?.reservation?.equipment?.imageUrl ||
     payment?.equipmentImageUrl ||
     getEquipmentImage(
-      payment?.reservation?.equipment || { category: payment?.reservation?.equipmentCategory }
+      payment?.equipment ||
+        payment?.reservation?.equipment || {
+          category: payment?.reservation?.equipmentCategory,
+        }
     )
 
   const startDate = payment?.reservation?.startDate

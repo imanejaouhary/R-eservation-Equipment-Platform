@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { reservationApi } from '../api/reservationApi'
 import { paymentApi } from '../api/paymentApi'
+import { equipmentApi } from '../api/equipmentApi'
 import Layout from '../components/Layout'
 import { getEquipmentImage } from '../data/equipmentAssets'
 import {
@@ -81,26 +82,32 @@ export default function MyPayments() {
   useEffect(() => {
     setLoading(true)
 
-    reservationApi
-      .getReservationsByUser(CURRENT_USER_ID)
-      .then(async (res) => {
+    Promise.all([
+      reservationApi.getReservationsByUser(CURRENT_USER_ID),
+      equipmentApi.getEquipments().catch(() => ({ data: [] })),
+    ])
+      .then(async ([res, eqRes]) => {
         const reservations = Array.isArray(res.data)
           ? res.data
           : res.data?.content ?? []
 
+        const eqList = Array.isArray(eqRes.data)
+          ? eqRes.data
+          : eqRes.data?.content ?? []
+        const eqMap = Object.fromEntries(eqList.map((eq) => [eq.id, eq]))
+
         // For each reservation, try to fetch its payments
         const enriched = await Promise.allSettled(
           reservations.map(async (reservation) => {
+            const equipment = eqMap[reservation.equipmentId] || reservation.equipment
             try {
               const pRes = await paymentApi.getPaymentsByReservation(reservation.id)
               const payments = Array.isArray(pRes.data)
                 ? pRes.data
                 : pRes.data?.content ?? []
-              // Attach payments array to reservation
-              return { ...reservation, payments }
+              return { ...reservation, equipment, payments }
             } catch {
-              // If payment fetch fails, return reservation with empty payments
-              return { ...reservation, payments: [] }
+              return { ...reservation, equipment, payments: [] }
             }
           })
         )
@@ -115,10 +122,10 @@ export default function MyPayments() {
               rows.push({ reservation, payment })
             })
           } else if (
+            reservation.status === 'PENDING' ||
             reservation.status === 'CONFIRMED' ||
             reservation.status === 'COMPLETED'
           ) {
-            // Reservation confirmed but no payment details available yet
             rows.push({ reservation, payment: null })
           }
         })
