@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Plus, Menu, X, Tractor } from 'lucide-react'
+import { Bell, Plus, Menu, X, Tractor, Sun, Moon } from 'lucide-react'
+import { useTheme } from '../context/ThemeContext'
 
 export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const { theme, toggleTheme } = useTheme()
 
   const isActive = (path) => location.pathname === path
 
@@ -58,6 +60,16 @@ export default function Layout({ children }) {
             >
               My bookings
             </Link>
+            <Link
+              to="/my-payments"
+              className={`px-3.5 py-1.5 rounded-lg transition-colors ${
+                isActive('/my-payments')
+                  ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
+              }`}
+            >
+              My payments
+            </Link>
           </nav>
 
           {/* Right Actions */}
@@ -71,11 +83,21 @@ export default function Layout({ children }) {
             </button>
 
             <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            >
+              {theme === 'dark' ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
+            </button>
+
+            <button
               className="relative p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors cursor-pointer"
               aria-label="Notifications"
             >
               <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white dark:ring-[#131D17]" />
             </button>
 
             <Link
@@ -115,6 +137,13 @@ export default function Layout({ children }) {
               className={`px-3 py-2 rounded-lg ${isActive('/my-reservations') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
             >
               My bookings
+            </Link>
+            <Link
+              to="/my-payments"
+              onClick={() => setMobileOpen(false)}
+              className={`px-3 py-2 rounded-lg ${isActive('/my-payments') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
+            >
+              My payments
             </Link>
           </div>
         )}

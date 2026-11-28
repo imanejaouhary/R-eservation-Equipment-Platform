@@ -27,7 +27,9 @@ export default function HeroSection({ onSearch, initialStartDate, initialEndDate
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-2">
-      <div className="relative rounded-2xl bg-gradient-to-br from-[#1F6F3D] via-[#1B5E34] to-[#144726] hero-stripes px-6 sm:px-10 py-8 sm:py-10 shadow-lg overflow-hidden">
+      <div className="relative rounded-2xl bg-[#1B5E34] bg-gradient-to-br from-[#1F6F3D] via-[#1B5E34] to-[#144726] px-6 sm:px-10 py-8 sm:py-10 shadow-lg overflow-hidden">
+        <div className="absolute inset-0 hero-stripes pointer-events-none" />
+        <div className="relative">
         {/* Top Row: Badge + Title + Stats */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-7">
           <div className="max-w-xl">
@@ -146,6 +148,7 @@ export default function HeroSection({ onSearch, initialStartDate, initialEndDate
             Search
           </button>
         </form>
+        </div>
       </div>
     </section>
   )
