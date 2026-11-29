@@ -134,14 +134,11 @@ export default function ReservationSidebar({
       const reservationId = createRes.data?.id
 
       if (reservationId) {
-        await reservationApi.confirmReservation(reservationId, {
-          paymentMethod: 'CARD',
-        })
+        // Navigate to checkout for payment method selection
+        navigate(`/checkout/${reservationId}`)
+      } else {
+        setSuccessMsg('Reservation created! Check My bookings for details.')
       }
-
-      setSuccessMsg(
-        `Booked! Reservation #${reservationId ?? ''} confirmed.`
-      )
     } catch (err) {
       const apiMsg =
         err.response?.data?.message ||

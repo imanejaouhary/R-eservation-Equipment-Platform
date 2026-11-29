@@ -33,11 +33,11 @@ public class UserService {
         User user = userRepository.findByUsernameIgnoreCase(identifier)
                 .or(() -> userRepository.findByEmailIgnoreCase(identifier))
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+                        HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Invalid username or password");
+                    HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect");
         }
 
         return mapToDTO(user);

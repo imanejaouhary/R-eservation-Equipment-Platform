@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { equipmentApi } from '../api/equipmentApi'
+import { useAuth } from '../context/AuthContext'
 import Layout from '../components/Layout'
 import HeroSection from '../components/HeroSection'
 import ReservationSidebar from '../components/ReservationSidebar'
@@ -20,6 +21,13 @@ import {
   Check,
   X,
   ChevronDown,
+  Plus,
+  Edit3,
+  Trash2,
+  ToggleLeft,
+  ToggleRight,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react'
 import { addDays, format, parseISO } from 'date-fns'
 
@@ -53,7 +61,20 @@ function enrichEquipment(eq, idx) {
   }
 }
 
-function MachineCard({ eq, selected, favorite, onSelect, onToggleFavorite, onOpenDetail, listView }) {
+function MachineCard({
+  eq,
+  selected,
+  favorite,
+  onSelect,
+  onToggleFavorite,
+  onOpenDetail,
+  listView,
+  canManage,
+  onEdit,
+  onDelete,
+  onToggleAvailability,
+  togglingId,
+}) {
   return (
     <article
       className={`bg-white rounded-2xl border transition-all overflow-hidden group ${
@@ -198,10 +219,44 @@ function MachineCard({ eq, selected, favorite, onSelect, onToggleFavorite, onOpe
                 Selected
               </>
             ) : (
-              'Select'
+              'Réserver'
             )}
           </button>
         </div>
+
+        {canManage && (
+          <div className="flex items-center flex-wrap gap-1.5 pt-3 mt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => onEdit(eq)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition-colors cursor-pointer"
+            >
+              <Edit3 size={12} />
+              Modifier
+            </button>
+            <button
+              type="button"
+              disabled={togglingId === eq.id}
+              onClick={() => onToggleAvailability(eq)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
+                eq.isAvailable
+                  ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                  : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200'
+              }`}
+            >
+              {eq.isAvailable ? <ToggleRight size={13} /> : <ToggleLeft size={13} />}
+              {eq.isAvailable ? 'Disponible' : 'Indisponible'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(eq)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors cursor-pointer ml-auto"
+            >
+              <Trash2 size={12} />
+              Supprimer
+            </button>
+          </div>
+        )}
       </div>
     </article>
   )
@@ -209,6 +264,7 @@ function MachineCard({ eq, selected, favorite, onSelect, onToggleFavorite, onOpe
 
 export default function Home() {
   const navigate = useNavigate()
+  const { currentUser } = useAuth()
   const [equipments, setEquipments] = useState(SHOWCASE_EQUIPMENTS)
   const [usingDemoData, setUsingDemoData] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -217,6 +273,24 @@ export default function Home() {
   const [viewMode, setViewMode] = useState('grid')
   const [favorites, setFavorites] = useState([])
   const [selectedEquipment, setSelectedEquipment] = useState(SHOWCASE_EQUIPMENTS[0])
+
+  // Role-based management state
+  const canAddEquipment =
+    currentUser?.role === 'AGENCY' || currentUser?.role === 'ADMIN'
+  const canManageEquipment = (eq) => {
+    if (usingDemoData || !currentUser) return false
+    if (currentUser.role === 'ADMIN') return true
+    if (currentUser.role === 'AGENCY') {
+      return eq.ownerId === currentUser.id
+    }
+    return false
+  }
+
+  const [togglingId, setTogglingId] = useState(null)
+  const [equipmentToDelete, setEquipmentToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [actionError, setActionError] = useState(null)
+  const [actionSuccess, setActionSuccess] = useState(null)
 
   // Default 4-day window starting tomorrow
   const [startDate, setStartDate] = useState(() => addDays(new Date(), 1))
@@ -271,6 +345,59 @@ export default function Home() {
     setFavorites((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     )
+  }
+
+  const handleToggleAvailability = async (eq) => {
+    setActionError(null)
+    setActionSuccess(null)
+    setTogglingId(eq.id)
+    try {
+      const res = await equipmentApi.updateAvailability(eq.id, !eq.isAvailable)
+      const updated = res.data
+      setEquipments((prev) =>
+        prev.map((item) =>
+          item.id === eq.id
+            ? enrichEquipment(
+                { ...item, ...updated, isAvailable: updated?.isAvailable ?? !eq.isAvailable },
+                0
+              )
+            : item
+        )
+      )
+      setActionSuccess(
+        `"${eq.name}" est maintenant ${!eq.isAvailable ? 'disponible' : 'indisponible'}.`
+      )
+    } catch (err) {
+      setActionError(
+        err.response?.data?.message ||
+          'Impossible de modifier la disponibilité de cet équipement.'
+      )
+    } finally {
+      setTogglingId(null)
+    }
+  }
+
+  const confirmDeleteEquipment = async () => {
+    if (!equipmentToDelete) return
+    setDeleting(true)
+    setActionError(null)
+    setActionSuccess(null)
+    try {
+      await equipmentApi.deleteEquipment(equipmentToDelete.id)
+      setEquipments((prev) => prev.filter((item) => item.id !== equipmentToDelete.id))
+      if (selectedEquipment?.id === equipmentToDelete.id) {
+        setSelectedEquipment(null)
+      }
+      setActionSuccess(`"${equipmentToDelete.name}" a été supprimé.`)
+      setEquipmentToDelete(null)
+    } catch (err) {
+      setActionError(
+        err.response?.data?.message ||
+          'Impossible de supprimer cet équipement.'
+      )
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const filtered = useMemo(() => {
@@ -359,6 +486,16 @@ export default function Home() {
               </div>
 
               <div className="flex items-center gap-2">
+                {canAddEquipment && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/agency/equipments/new')}
+                    className="inline-flex items-center gap-1.5 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} />
+                    Ajouter un équipement
+                  </button>
+                )}
                 {/* Grid / List toggle */}
                 <div className="inline-flex bg-white border border-gray-200 rounded-lg p-0.5">
                   <button
@@ -444,6 +581,20 @@ export default function Home() {
               )}
             </div>
 
+            {/* Action Feedback Banners */}
+            {actionError && (
+              <div className="mb-4 flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                <AlertCircle size={15} className="shrink-0" />
+                <span>{actionError}</span>
+              </div>
+            )}
+            {actionSuccess && (
+              <div className="mb-4 flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                <CheckCircle2 size={15} className="shrink-0" />
+                <span>{actionSuccess}</span>
+              </div>
+            )}
+
             {/* Machine Cards Grid / List */}
             {loading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -488,6 +639,11 @@ export default function Home() {
                     onSelect={setSelectedEquipment}
                     onToggleFavorite={toggleFavorite}
                     onOpenDetail={() => navigate(`/equipments/${eq.id}`)}
+                    canManage={canManageEquipment(eq)}
+                    onEdit={(item) => navigate(`/agency/equipments/${item.id}/edit`)}
+                    onDelete={(item) => setEquipmentToDelete(item)}
+                    onToggleAvailability={handleToggleAvailability}
+                    togglingId={togglingId}
                   />
                 ))}
               </div>
@@ -520,6 +676,42 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Delete Confirmation Modal */}
+      {equipmentToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-200">
+            <h3 className="font-display text-lg font-bold text-gray-900 mb-2">
+              Supprimer l&apos;équipement ?
+            </h3>
+            <p className="text-sm text-gray-600 mb-5">
+              Voulez-vous vraiment supprimer{' '}
+              <span className="font-semibold text-gray-900">
+                {equipmentToDelete.name}
+              </span>{' '}
+              ? Cette action est irréversible.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setEquipmentToDelete(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDeleteEquipment}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {deleting ? 'Suppression...' : 'Supprimer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   )
 }

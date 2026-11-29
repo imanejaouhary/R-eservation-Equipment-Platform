@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Plus, Menu, X, Tractor } from 'lucide-react'
+import { Bell, Plus, Menu, X, Tractor, Sun, Moon } from 'lucide-react'
+import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
 
 export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const { theme, toggleTheme } = useTheme()
+  const { currentUser } = useAuth()
+  const canManageEquipments = currentUser?.role === 'AGENCY' || currentUser?.role === 'ADMIN'
 
   const isActive = (path) => location.pathname === path
 
@@ -58,16 +63,38 @@ export default function Layout({ children }) {
             >
               My bookings
             </Link>
+            <Link
+              to="/my-payments"
+              className={`px-3.5 py-1.5 rounded-lg transition-colors ${
+                isActive('/my-payments')
+                  ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
+              }`}
+            >
+              My payments
+            </Link>
           </nav>
 
           {/* Right Actions */}
           <div className="flex items-center gap-2.5">
+            {canManageEquipments && (
+              <button
+                onClick={() => navigate('/equipments/manage')}
+                className="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200/90 text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-2xs cursor-pointer"
+              >
+                <Plus size={14} className="text-[#1B6B3A]" />
+                Gérer les équipements
+              </button>
+            )}
+
             <button
-              onClick={() => navigate('/my-reservations')}
-              className="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200/90 text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-2xs cursor-pointer"
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
             >
-              <Plus size={14} className="text-[#1B6B3A]" />
-              List your machine
+              {theme === 'dark' ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
             </button>
 
             <button
@@ -75,7 +102,7 @@ export default function Layout({ children }) {
               aria-label="Notifications"
             >
               <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white dark:ring-[#131D17]" />
             </button>
 
             <Link
@@ -115,6 +142,13 @@ export default function Layout({ children }) {
               className={`px-3 py-2 rounded-lg ${isActive('/my-reservations') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
             >
               My bookings
+            </Link>
+            <Link
+              to="/my-payments"
+              onClick={() => setMobileOpen(false)}
+              className={`px-3 py-2 rounded-lg ${isActive('/my-payments') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
+            >
+              My payments
             </Link>
           </div>
         )}

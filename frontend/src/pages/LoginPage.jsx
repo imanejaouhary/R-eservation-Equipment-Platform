@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, ArrowRight, Tractor, AlertCircle } from 'lucide-react';
-import { loginUser } from '../services/user/api/userApi';
+import { useState, useEffect } from 'react';
+import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Mail, Lock, AlertCircle, Eye, EyeOff, Tractor } from 'lucide-react';
+import { loginUser } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
@@ -9,110 +9,201 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const { login } = useAuth();
+  const { currentUser, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    setEmail('');
+    setPassword('');
+    setShowPassword(false);
+  }, [location.key]);
+
+  if (currentUser) {
+    return (
+      <Navigate
+        to={currentUser.role === 'ADMIN' ? '/admin/users' : '/profile'}
+        replace
+      />
+    );
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
-      const data = await loginUser({ email: email.trim(), password });
+      const response = await loginUser({ email: email.trim(), password });
+      const data = response?.data ?? response;
+      console.log('Login response:', data);
       login(data);
-      navigate(data?.role === 'ADMIN' ? '/admin/users' : '/profile');
+      const normalizedRole = String(data?.role ?? '').replace('ROLE_', '').toUpperCase();
+      navigate(normalizedRole === 'ADMIN' ? '/admin/users' : '/profile', { replace: true });
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        (err.response?.status === 401
-          ? 'Identifiants incorrects. Vérifiez votre email/nom d’utilisateur et mot de passe.'
-          : 'Impossible de se connecter. Veuillez réessayer.');
-      setError(msg);
+      console.error('Login error:', err.response?.status, err.response?.data);
+      if (err.response) {
+        const backendMsg = err.response.data?.message;
+        const status = err.response.status;
+        setError(
+          backendMsg ||
+            (status === 401 || status === 400
+              ? 'Invalid email or password'
+              : 'Login failed.')
+        );
+      } else if (err.request) {
+        setError('Unable to reach the server');
+      } else {
+        setError('Login failed.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const inputClass =
+    'w-full pl-10 pr-12 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 caret-[#1F6B3A] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 transition-all';
+
+  const labelClass = 'block text-gray-700 text-xs font-semibold mb-1';
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full mx-auto">
-        {/* AgriLoc Green Header Card */}
-        <div className="agriloc-hero-bg rounded-t-2xl px-6 py-7 text-white shadow-sm">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold tracking-wide uppercase mb-3">
-            <Tractor className="w-3.5 h-3.5" />
-            <span>AgriLoc • Espace Membre</span>
+    <div className="min-h-screen bg-[#F7F5EF] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8">
+      {/* Header */}
+      <header className="w-full max-w-7xl flex justify-between items-center py-4">
+        <div className="flex items-center gap-2.5 cursor-default">
+          <div className="w-9 h-9 bg-[#1B6A2E] rounded-xl flex items-center justify-center">
+            <Tractor className="w-5 h-5 text-white" />
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Bon retour sur AgriLoc</h1>
-          <p className="text-sm text-green-100 mt-1">
-            Connectez-vous pour gérer vos réservations et votre matériel agricole.
-          </p>
+          <span className="font-display text-[#1B6A2E] font-extrabold text-lg">AgriLoc</span>
+        </div>
+        <Link to="/register" className="text-[#1B6A2E] hover:underline font-medium">
+          Create an account
+        </Link>
+      </header>
+
+      {/* Hero */}
+      <section className="w-full max-w-5xl bg-[#1B6A2E] rounded-2xl text-white p-8 mb-8 flex flex-col lg:flex-row items-center gap-8">
+        <div className="flex-1">
+          <h1 className="text-3xl font-display font-bold mb-4">Reserve the right machine, at the right time</h1>
+          <ul className="space-y-2 text-sm">
+            <li>3,200+ machines nearby</li>
+            <li>4.8/5 farmer rating</li>
+            <li>Insurance included on every booking</li>
+          </ul>
         </div>
 
-        {/* White Form Card */}
-        <div className="bg-white rounded-b-2xl border border-t-0 border-stone-200/90 shadow-sm p-6 sm:p-8">
+        {/* Form Card */}
+        <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs p-6 sm:p-8 w-full max-w-sm">
+          <h2 className="font-display text-2xl font-extrabold text-gray-900 mb-2">Welcome back 👋</h2>
+          <p className="text-gray-600 mb-4">Sign in to your account</p>
           {error && (
-            <div className="mb-5 flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form
+            key={location.key}
+            onSubmit={handleSubmit}
+            autoComplete="off"
+            className="space-y-4"
+            style={{ colorScheme: 'light' }}
+          >
             <div>
-              <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                Email ou nom d&apos;utilisateur
-              </label>
+              <label htmlFor="email" className={labelClass}>Email or username</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="email"
                   type="text"
+                  autoComplete="off"
+                  readOnly
+                  onFocus={(e) => e.target.removeAttribute('readonly')}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="jean.dupont@agriloc.fr"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-[#15803d] focus:ring-2 focus:ring-[#15803d]/15 transition-all"
+                  placeholder="john.doe@agriloc.com"
+                  className={inputClass}
                 />
               </div>
             </div>
-
             <div>
-              <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                Mot de passe
-              </label>
+              <label htmlFor="password" className={labelClass}>Password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  readOnly
+                  onFocus={(e) => e.target.removeAttribute('readonly')}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-[#15803d] focus:ring-2 focus:ring-[#15803d]/15 transition-all"
+                  className={inputClass}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
               </div>
             </div>
-
+            <div className="flex items-center text-sm">
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" className="form-checkbox h-4 w-4 text-[#1B6A2E] border-gray-300 rounded" />
+                <span className="text-gray-700">Remember me</span>
+              </label>
+            </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#15803d] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+              className="w-full bg-[#1B6A2E] hover:bg-[#15572F] text-white font-semibold py-2.5 rounded-xl disabled:opacity-60 flex items-center justify-center gap-2 transition-shadow"
             >
-              <span>{loading ? 'Connexion en cours...' : 'Se connecter'}</span>
-              {!loading && <ArrowRight className="w-4 h-4" />}
+              {loading && (
+                <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                </svg>
+              )}
+              Sign in →
             </button>
+            <div className="flex items-center my-2">
+              <hr className="flex-1 border-gray-300" />
+              <span className="px-2 text-gray-500 text-sm">or</span>
+              <hr className="flex-1 border-gray-300" />
+            </div>
+            <button
+              type="button"
+              className="w-full flex items-center justify-center gap-2 border border-[#1B6A2E] text-[#1B6A2E] py-2.5 rounded-xl hover:bg-[#EDF7F0] transition-colors"
+            >
+              {/* Placeholder Google icon */}
+              <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12 10v4h6.4c-.3 2-2 4-6.4 4-3.6 0-6.5-2.9-6.5-6.5S8.4 5 12 5c1.8 0 3 .7 3.7 1.3l2.5-2.5C17.4 2.6 15 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.5 0 9.8-4 9.8-9.8 0-.7-.1-1.3-.2-1.9H12z" />
+              </svg>
+              Continue with Google
+            </button>
+            <div className="mt-4 p-3 rounded-xl bg-[#FFF8E1] text-[#795548] text-sm border border-[#FFE082]">
+              <p className="font-medium">Free cancellation up to 48h before pickup</p>
+            </div>
           </form>
-
-          <div className="mt-6 pt-5 border-t border-stone-100 text-center text-sm text-stone-600">
-            Pas encore de compte ?{' '}
-            <Link to="/register" className="font-semibold text-[#15803d] hover:text-[#166534] hover:underline">
-              Créer un compte
+          <p className="mt-4 text-center text-sm text-gray-600">
+            Don&apos;t have an account?{' '}
+            <Link to="/register" className="text-[#1B6A2E] hover:underline font-medium">
+              Create an account
             </Link>
-          </div>
+          </p>
         </div>
-      </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="w-full max-w-7xl text-center text-xs text-gray-600 mt-8">
+        © 2025 AgriLoc · <Link to="#" className="hover:text-[#1B6A2E]">Help center</Link> · <Link to="#" className="hover:text-[#1B6A2E]">Terms</Link>
+      </footer>
     </div>
   );
 }
