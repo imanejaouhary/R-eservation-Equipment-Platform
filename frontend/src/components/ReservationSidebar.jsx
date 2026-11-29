@@ -28,6 +28,7 @@ import {
 } from 'date-fns'
 import { reservationApi } from '../api/reservationApi'
 import { CATEGORY_LABELS, getEquipmentImage } from '../data/equipmentAssets'
+import { useAuth } from '../context/AuthContext'
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 
@@ -58,6 +59,7 @@ export default function ReservationSidebar({
   onDatesChange,
 }) {
   const navigate = useNavigate()
+  const { currentUser } = useAuth()
   const [currentMonth, setCurrentMonth] = useState(
     () => startDate || new Date()
   )
@@ -107,6 +109,10 @@ export default function ReservationSidebar({
 
   const handleReserve = async () => {
     if (!equipment) return
+    if (!currentUser?.id) {
+      navigate('/login')
+      return
+    }
     if (!startDate) {
       setErrorMsg('Select your rental dates on the calendar.')
       return
@@ -119,7 +125,7 @@ export default function ReservationSidebar({
 
     try {
       const payload = {
-        userId: 1,
+        userId: currentUser.id,
         equipmentId: equipment.id,
         startDate: `${format(startDate, 'yyyy-MM-dd')}T08:00:00`,
         endDate: `${format(effectiveEnd, 'yyyy-MM-dd')}T18:00:00`,

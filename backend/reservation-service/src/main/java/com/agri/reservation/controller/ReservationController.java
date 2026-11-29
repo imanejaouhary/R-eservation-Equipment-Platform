@@ -44,6 +44,16 @@ public class ReservationController {
         return ResponseEntity.ok(reservationService.getReservationsByEquipment(equipmentId));
     }
 
+    @GetMapping("/owner/{ownerId}")
+    public ResponseEntity<List<Reservation>> getReservationsByOwner(@PathVariable Long ownerId) {
+        return ResponseEntity.ok(reservationService.getReservationsByOwner(ownerId));
+    }
+
+    @PostMapping("/by-equipments")
+    public ResponseEntity<List<Reservation>> getReservationsByEquipmentIds(@RequestBody List<Long> equipmentIds) {
+        return ResponseEntity.ok(reservationService.getReservationsByEquipmentIds(equipmentIds));
+    }
+
     @PostMapping
     public ResponseEntity<Reservation> createReservation(@Valid @RequestBody Reservation reservation) {
         Reservation created = reservationService.createReservation(reservation);
@@ -61,6 +71,11 @@ public class ReservationController {
     @PutMapping("/{id}/cancel")
     public ResponseEntity<Reservation> cancelReservation(@PathVariable Long id) {
         return ResponseEntity.ok(reservationService.cancelReservation(id));
+    }
+
+    @PutMapping("/{id}/complete")
+    public ResponseEntity<Reservation> completeReservation(@PathVariable Long id) {
+        return ResponseEntity.ok(reservationService.completeReservation(id));
     }
 
     @DeleteMapping("/{id}")

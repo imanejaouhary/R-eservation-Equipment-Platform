@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Layout from '../../components/Layout'
+import OwnerBookingsSection from '../../components/OwnerBookingsSection'
 import { equipmentApi } from '../../api/equipmentApi'
 import { CATEGORY_LABELS, getEquipmentImage } from '../../data/equipmentAssets'
 import {
@@ -50,6 +51,7 @@ function isValidOwnerId(id) {
 export default function MyEquipments({ ownerId = null }) {
   const navigate = useNavigate()
   const [equipments, setEquipments] = useState([])
+  const [activeTab, setActiveTab] = useState('fleet')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -435,6 +437,39 @@ export default function MyEquipments({ ownerId = null }) {
             </div>
           )}
         </div>
+
+        {/* ── OWNER TABS (My Fleet / Incoming Bookings) ── */}
+        {isOwnerValid && (
+          <div className="flex items-center gap-2 mb-6 border-b border-gray-200/80 pb-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab('fleet')}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                activeTab === 'fleet'
+                  ? 'bg-[#1B6B3A] text-white shadow-xs'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              My Fleet
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('bookings')}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                activeTab === 'bookings'
+                  ? 'bg-[#1B6B3A] text-white shadow-xs'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Incoming Bookings
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'bookings' && isOwnerValid ? (
+          <OwnerBookingsSection ownerId={ownerId} />
+        ) : (
+          <>
 
         {/* ── ACTION SUCCESS NOTIFICATION ── */}
         {actionSuccessMessage && (
@@ -901,6 +936,8 @@ export default function MyEquipments({ ownerId = null }) {
                 )}
               </div>
             )}
+          </>
+        )}
           </>
         )}
       </div>
