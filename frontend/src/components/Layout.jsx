@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Plus, Menu, X, Tractor, Sun, Moon } from 'lucide-react'
+import { Bell, Plus, Menu, X, Sun, Moon } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 
@@ -20,13 +20,13 @@ export default function Layout({ children }) {
       <header className="bg-white/95 backdrop-blur-md border-b border-gray-200/80 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
-            <div className="w-8 h-8 bg-[#1B6B3A] group-hover:bg-[#15572F] rounded-lg flex items-center justify-center transition-colors shadow-xs">
-              <Tractor size={17} className="text-white" />
-            </div>
-            <span className="font-display text-[#1B6B3A] font-extrabold text-lg tracking-tight">
-              AgriLoc
-            </span>
+          <Link to="/" className="flex items-center shrink-0 group">
+            <img
+              src="/agriloc-logo.png"
+              alt="AgriLoc"
+              style={{ height: 'auto', maxHeight: '40px', maxWidth: '150px', objectFit: 'contain' }}
+              className="transition-opacity group-hover:opacity-85"
+            />
           </Link>
 
           {/* Center Nav */}
