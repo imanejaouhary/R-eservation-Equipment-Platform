@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { reservationApi } from '../api/reservationApi'
+import { equipmentApi } from '../api/equipmentApi'
+import { useAuth } from '../context/AuthContext'
+import { getEquipmentImage } from '../data/equipmentAssets'
 import Layout from '../components/Layout'
 import {
   Calendar,
@@ -12,6 +15,7 @@ import {
   XCircle,
   Archive,
   Tractor,
+  CreditCard,
 } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 
@@ -38,8 +42,6 @@ const STATUS_CONFIG = {
   },
 }
 
-const CURRENT_USER_ID = 1
-
 function StatusBadge({ status }) {
   const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.PENDING
   return (
@@ -62,24 +64,35 @@ function formatDate(dateStr) {
 }
 
 export default function MyReservations() {
+  const { currentUser } = useAuth()
   const [reservations, setReservations] = useState([])
+  const [equipmentMap, setEquipmentMap] = useState({})
   const [loading, setLoading] = useState(true)
   const [cancellingId, setCancellingId] = useState(null)
   const [error, setError] = useState(null)
   const navigate = useNavigate()
 
   useEffect(() => {
-    reservationApi
-      .getReservationsByUser(CURRENT_USER_ID)
-      .then((res) => {
+    if (!currentUser?.id) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    Promise.all([
+      reservationApi.getReservationsByUser(currentUser.id),
+      equipmentApi.getEquipments({ size: 200 }).catch(() => ({ data: [] })),
+    ])
+      .then(([res, eqRes]) => {
         const data = Array.isArray(res.data) ? res.data : res.data?.content ?? []
         setReservations(data)
+        const eqList = Array.isArray(eqRes.data) ? eqRes.data : eqRes.data?.content ?? []
+        setEquipmentMap(Object.fromEntries(eqList.map((e) => [e.id, e])))
       })
       .catch(() =>
         setError('Could not load reservations. Make sure the backend API Gateway (port 8080) is running.')
       )
       .finally(() => setLoading(false))
-  }, [])
+  }, [currentUser?.id])
 
   const handleCancel = async (id) => {
     setCancellingId(id)
@@ -136,7 +149,25 @@ export default function MyReservations() {
           </div>
         )}
 
-        {!loading && !error && reservations.length === 0 && (
+        {!loading && !currentUser && (
+          <div className="bg-white rounded-2xl border border-gray-200/90 p-12 text-center shadow-2xs">
+            <h3 className="font-display text-lg font-bold text-gray-900">
+              Sign in to view your bookings
+            </h3>
+            <p className="text-xs text-gray-500 mt-1 mb-5">
+              Log in with your farmer account to track and manage reservations.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition-colors cursor-pointer"
+            >
+              Sign in
+            </button>
+          </div>
+        )}
+
+        {!loading && currentUser && !error && reservations.length === 0 && (
           <div className="bg-white rounded-2xl border border-gray-200/90 p-12 text-center shadow-2xs">
             <div className="w-12 h-12 rounded-2xl bg-[#EDF7F0] text-[#1B6B3A] flex items-center justify-center mx-auto mb-3">
               <Tractor size={24} />
@@ -157,79 +188,95 @@ export default function MyReservations() {
           </div>
         )}
 
-        {!loading && !error && reservations.length > 0 && (
+        {!loading && currentUser && !error && reservations.length > 0 && (
           <div className="space-y-3">
-            {reservations.map((res) => (
-              <div
-                key={res.id}
-                className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md transition-shadow p-5"
-              >
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2.5 flex-wrap mb-3">
-                      <span className="font-display font-bold text-gray-900 text-sm">
-                        Reservation #{res.id}
-                      </span>
-                      <StatusBadge status={res.status} />
-                    </div>
+            {reservations.map((res) => {
+              const eq = equipmentMap[res.equipmentId]
+              const eqName = eq?.name || `Machine #${res.equipmentId}`
+              const eqImg = getEquipmentImage(eq)
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                      <div className="flex items-center gap-2 text-gray-600">
-                        <Tractor size={15} className="text-[#1B6B3A] shrink-0" />
-                        <div>
-                          <div className="text-[11px] text-gray-400">Equipment</div>
-                          <div className="font-semibold text-gray-900">
-                            Machine #{res.equipmentId}
+              return (
+                <div
+                  key={res.id}
+                  className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs hover:shadow-md transition-shadow p-5"
+                >
+                  <div className="flex items-start justify-between gap-4 flex-wrap">
+                    <div className="flex items-start gap-4 flex-1 min-w-0">
+                      <img
+                        src={eqImg}
+                        alt={eqName}
+                        className="w-16 h-14 rounded-xl object-cover bg-gray-100 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2.5 flex-wrap mb-2">
+                          <span className="font-display font-bold text-gray-900 text-sm">
+                            {eqName}
+                          </span>
+                          <span className="text-[11px] text-gray-400">#{res.id}</span>
+                          <StatusBadge status={res.status} />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div className="flex items-center gap-2 text-gray-600">
+                            <Calendar size={14} className="text-[#1B6B3A] shrink-0" />
+                            <div>
+                              <div className="text-[11px] text-gray-400">Rental period</div>
+                              <div className="font-semibold text-gray-900">
+                                {formatDate(res.startDate)} → {formatDate(res.endDate)}
+                              </div>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[11px] text-gray-400">Total price</div>
+                            <div className="font-display font-extrabold text-[#1B6B3A] text-sm">
+                              {res.totalPrice != null ? `€${res.totalPrice}` : '—'}
+                            </div>
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 text-gray-600">
-                        <Calendar size={15} className="text-[#1B6B3A] shrink-0" />
-                        <div>
-                          <div className="text-[11px] text-gray-400">Rental period</div>
-                          <div className="font-semibold text-gray-900">
-                            {formatDate(res.startDate)} → {formatDate(res.endDate)}
-                          </div>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[11px] text-gray-400">Total price</div>
-                        <div className="font-display font-extrabold text-[#1B6B3A] text-sm">
-                          {res.totalPrice != null ? `€${res.totalPrice}` : '—'}
-                        </div>
-                      </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-3">
-                    {(res.status === 'PENDING' || res.status === 'CONFIRMED') && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {res.status === 'PENDING' && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/checkout/${res.id}`)}
+                          className="inline-flex items-center gap-1 bg-[#1B6B3A] hover:bg-[#15572F] text-white font-semibold text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <CreditCard size={13} />
+                          Pay now
+                        </button>
+                      )}
+
+                      {(res.status === 'PENDING' || res.status === 'CONFIRMED') && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancel(res.id)}
+                          disabled={cancellingId === res.id}
+                          className="inline-flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 font-semibold text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {cancellingId === res.id ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <XCircle size={13} />
+                          )}
+                          Cancel
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => handleCancel(res.id)}
-                        disabled={cancellingId === res.id}
-                        className="inline-flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 font-semibold text-xs px-3 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                        onClick={() => navigate(`/equipments/${res.equipmentId}`)}
+                        className="inline-flex items-center gap-1 text-[#1B6B3A] hover:text-[#15572F] font-semibold text-xs transition-colors cursor-pointer"
                       >
-                        {cancellingId === res.id ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <XCircle size={13} />
-                        )}
-                        Cancel
+                        View machine
+                        <ChevronRight size={15} />
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/equipments/${res.equipmentId}`)}
-                      className="inline-flex items-center gap-1 text-[#1B6B3A] hover:text-[#15572F] font-semibold text-xs transition-colors cursor-pointer"
-                    >
-                      View machine
-                      <ChevronRight size={15} />
-                    </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

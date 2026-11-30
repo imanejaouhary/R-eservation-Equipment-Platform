@@ -4,6 +4,9 @@ export const reservationApi = {
   getReservationsByUser: (userId) =>
     axiosClient.get(`/reservations/user/${userId}`),
 
+  getReservationsByOwner: (ownerId) =>
+    axiosClient.get(`/reservations/owner/${ownerId}`),
+
   getReservationDetails: (id) =>
     axiosClient.get(`/reservations/${id}/details`),
 
@@ -15,4 +18,7 @@ export const reservationApi = {
 
   cancelReservation: (id) =>
     axiosClient.put(`/reservations/${id}/cancel`),
+
+  completeReservation: (id) =>
+    axiosClient.put(`/reservations/${id}/complete`),
 }
