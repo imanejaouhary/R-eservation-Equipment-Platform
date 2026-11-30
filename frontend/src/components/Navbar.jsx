@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Tractor, User, Users, LogOut, ShieldCheck } from 'lucide-react';
+import { User, Users, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -22,11 +22,13 @@ export default function Navbar() {
     <header className="sticky top-0 z-30 bg-white border-b border-stone-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo */}
-        <Link to={isAuthenticated ? '/profile' : '/login'} className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-[#15803d] flex items-center justify-center text-white shadow-sm">
-            <Tractor className="w-5 h-5" />
-          </div>
-          <span className="text-lg font-bold tracking-tight text-stone-900">AgriLoc</span>
+        <Link to={isAuthenticated ? '/profile' : '/login'} className="flex items-center shrink-0 group">
+          <img
+            src="/agriloc-logo.png"
+            alt="AgriLoc"
+            style={{ height: 'auto', maxHeight: '38px', maxWidth: '140px', objectFit: 'contain' }}
+            className="transition-opacity group-hover:opacity-85"
+          />
         </Link>
 
         {/* Center Navigation */}
