@@ -1,3 +1,4 @@
+
 package com.agri.user.service;
 
 import com.agri.user.dto.LoginRequest;
@@ -6,6 +7,7 @@ import com.agri.user.dto.UserDTO;
 import com.agri.user.entity.Role;
 import com.agri.user.entity.User;
 import com.agri.user.repository.UserRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,29 +23,33 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     public UserService(UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
-    // ─── AUTHENTICATE / LOGIN ──────────────────────────────────────────────────
+    // ─── AUTHENTICATE / LOGIN ─────────────────────────────────────────────
 
     public UserDTO authenticate(LoginRequest request) {
         String identifier = request.getUsername().trim();
+
         User user = userRepository.findByUsernameIgnoreCase(identifier)
                 .or(() -> userRepository.findByEmailIgnoreCase(identifier))
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect"));
+                        HttpStatus.UNAUTHORIZED,
+                        "Email ou mot de passe incorrect"));
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (!passwordEncoder.matches(
+                request.getPassword(), user.getPassword())) {
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect");
+                    HttpStatus.UNAUTHORIZED,
+                    "Email ou mot de passe incorrect");
         }
 
         return mapToDTO(user);
     }
 
-    // ─── READ ───────────────────────────────────────────────────────────────────
+    // ─── READ ─────────────────────────────────────────────────────────────
 
     public List<UserDTO> getAllUsers() {
         return userRepository.findAll()
@@ -56,44 +62,54 @@ public class UserService {
         return mapToDTO(findOrThrow(id));
     }
 
-    // ─── CREATE ─────────────────────────────────────────────────────────────────
+    // ─── CREATE ───────────────────────────────────────────────────────────
 
     public UserDTO createUser(UserDTO userDTO) {
 
         if (userDTO.getPassword() == null
                 || userDTO.getPassword().isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Password is required");
+                    HttpStatus.BAD_REQUEST,
+                    "Password is required");
         }
 
         if (userRepository.existsByUsername(userDTO.getUsername())) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Username already exists");
+                    HttpStatus.BAD_REQUEST,
+                    "Username already exists");
         }
 
         if (userRepository.existsByEmail(userDTO.getEmail())) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Email already exists");
+                    HttpStatus.BAD_REQUEST,
+                    "Email already exists");
         }
 
+        // Public registration cannot create ADMIN accounts
         if (userDTO.getRole() == Role.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot assign ADMIN role on public registration");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Cannot assign ADMIN role on public registration");
         }
+
+        // Assign only USER or AGENCY roles
+        Role roleToAssign = (userDTO.getRole() == Role.AGENCY)
+                ? Role.AGENCY
+                : Role.USER;
+
         User user = User.builder()
                 .username(userDTO.getUsername())
                 .email(userDTO.getEmail())
                 .firstName(userDTO.getFirstName())
                 .lastName(userDTO.getLastName())
-                .role(userDTO.getRole() == Role.AGENCY
-                        ? Role.AGENCY
-                        : Role.USER)
+                .role(roleToAssign)
                 .password(passwordEncoder.encode(userDTO.getPassword()))
                 .build();
 
         return mapToDTO(userRepository.save(user));
     }
 
-    // ─── UPDATE ─────────────────────────────────────────────────────────────────
+    // ─── UPDATE ───────────────────────────────────────────────────────────
 
     public UserDTO updateUser(Long id, UserDTO userDTO) {
         User existingUser = findOrThrow(id);
@@ -102,14 +118,16 @@ public class UserService {
                 && !userDTO.getUsername().equals(existingUser.getUsername())
                 && userRepository.existsByUsername(userDTO.getUsername())) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Username already exists");
+                    HttpStatus.BAD_REQUEST,
+                    "Username already exists");
         }
 
         if (userDTO.getEmail() != null
                 && !userDTO.getEmail().equals(existingUser.getEmail())
                 && userRepository.existsByEmail(userDTO.getEmail())) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Email already exists");
+                    HttpStatus.BAD_REQUEST,
+                    "Email already exists");
         }
 
         if (userDTO.getUsername() != null) {
@@ -137,26 +155,28 @@ public class UserService {
         return mapToDTO(userRepository.save(existingUser));
     }
 
-    // ─── ROLE UPDATE ────────────────────────────────────────────────────────────
+    // ─── ROLE UPDATE ──────────────────────────────────────────────────────
 
     public UserDTO updateRole(Long id, RoleUpdateRequest request) {
         User user = findOrThrow(id);
         user.setRole(request.getRole());
+
         return mapToDTO(userRepository.save(user));
     }
 
-    // ─── DELETE ─────────────────────────────────────────────────────────────────
+    // ─── DELETE ───────────────────────────────────────────────────────────
 
     public void deleteUser(Long id) {
         if (!userRepository.existsById(id)) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "User not found with id: " + id);
+                    HttpStatus.NOT_FOUND,
+                    "User not found with id: " + id);
         }
 
         userRepository.deleteById(id);
     }
 
-    // ─── HELPERS ────────────────────────────────────────────────────────────────
+    // ─── HELPERS ──────────────────────────────────────────────────────────
 
     private User findOrThrow(Long id) {
         return userRepository.findById(id)
