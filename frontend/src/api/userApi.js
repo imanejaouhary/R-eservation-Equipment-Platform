@@ -7,7 +7,8 @@ import axiosClient from "./axiosClient";
 export const loginUser = ({ username, password }) =>
   axiosClient.post("/users/login", { username, password });
 
-export const registerUser = ({ username, email, firstName, lastName, password }) =>
+export const registerUser = ({ username, email, firstName, lastName, password, role }) =>
+  axiosClient.post("/users", { username, email, firstName, lastName, password, role });
   axiosClient.post("/users", { username, email, firstName, lastName, password });
 
 export const getUserById = (id) => axiosClient.get(`/users/${id}`);
