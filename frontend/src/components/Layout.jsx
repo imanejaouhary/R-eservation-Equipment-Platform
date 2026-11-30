@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Plus, Menu, X, Tractor, Sun, Moon } from 'lucide-react'
+import { Bell, Plus, Menu, X, Tractor, Sun, Moon, LogOut, ShieldCheck, User } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 
@@ -9,8 +9,19 @@ export default function Layout({ children }) {
   const location = useLocation()
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
-  const { currentUser } = useAuth()
+  const { currentUser, logout } = useAuth()
   const canManageEquipments = currentUser?.role === 'AGENCY' || currentUser?.role === 'ADMIN'
+  const isAdmin = currentUser?.role === 'ADMIN'
+
+  const handleLogout = () => {
+    logout()
+    navigate('/login', { replace: true })
+  }
+
+  const userInitials =
+    `${currentUser?.firstName?.[0] || ''}${currentUser?.lastName?.[0] || ''}`.toUpperCase() ||
+    currentUser?.username?.[0]?.toUpperCase() ||
+    'U'
 
   const isActive = (path) => location.pathname === path
 
@@ -105,13 +116,55 @@ export default function Layout({ children }) {
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white dark:ring-[#131D17]" />
             </button>
 
-            <Link
-              to="/my-reservations"
-              title="My bookings"
-              className="w-8 h-8 rounded-full bg-[#1B6B3A] text-white flex items-center justify-center text-xs font-bold ring-2 ring-[#EDF7F0] hover:ring-[#1B6B3A]/30 transition-all"
-            >
-              ZM
-            </Link>
+            {currentUser ? (
+              <div className="flex items-center gap-2">
+                {isAdmin && (
+                  <Link
+                    to="/admin/users"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#EDF7F0] text-[#1B6B3A] hover:bg-emerald-100 transition-colors"
+                  >
+                    <ShieldCheck size={14} />
+                    Dashboard
+                  </Link>
+                )}
+                <Link
+                  to="/profile"
+                  title="My profile"
+                  className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-gray-50 border border-gray-200 hover:border-[#1B6B3A]/40 transition-colors"
+                >
+                  <span className="w-6 h-6 rounded-full bg-[#1B6B3A] text-white flex items-center justify-center text-[11px] font-bold">
+                    {userInitials}
+                  </span>
+                  <span className="hidden sm:inline text-xs font-semibold text-gray-800">
+                    {currentUser.firstName || currentUser.username}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Sign out"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 border border-gray-200 transition-colors cursor-pointer"
+                >
+                  <LogOut size={14} />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/login"
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#1B6B3A] hover:bg-[#15572F] transition-colors shadow-xs"
+                >
+                  Sign up
+                </Link>
+              </div>
+            )}
 
             <button
               className="md:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-lg"

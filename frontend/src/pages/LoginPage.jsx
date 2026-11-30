@@ -35,7 +35,7 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const response = await loginUser({ email: email.trim(), password });
+      const response = await loginUser({ username: email.trim(), password });
       const data = response?.data ?? response;
       console.log('Login response:', data);
       login(data);

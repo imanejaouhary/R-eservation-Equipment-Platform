@@ -147,6 +147,14 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/admin/dashboard"
+              element={
+                <ProtectedRoute adminOnly>
+                  <AdminUsersPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* ── Payment Routes ── */}
             <Route path="/checkout/:reservationId" element={<Checkout />} />
