@@ -76,6 +76,9 @@ public class UserService {
                     HttpStatus.BAD_REQUEST, "Email already exists");
         }
 
+        if (userDTO.getRole() == Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot assign ADMIN role on public registration");
+        }
         User user = User.builder()
                 .username(userDTO.getUsername())
                 .email(userDTO.getEmail())

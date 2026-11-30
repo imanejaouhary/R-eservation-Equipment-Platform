@@ -40,3 +40,6 @@ backend/user-service/target/
 **/dist/
 
 **/.vite/
+
+.m2_clean/
+backend/user-service/cp.txt

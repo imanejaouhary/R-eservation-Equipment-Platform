@@ -4,8 +4,8 @@
 
 import axiosClient from "./axiosClient";
 
-export const loginUser = ({ email, password }) =>
-  axiosClient.post("/users/login", { username: email, password });
+export const loginUser = ({ username, password }) =>
+  axiosClient.post("/users/login", { username, password });
 
 export const registerUser = ({ username, email, firstName, lastName, password }) =>
   axiosClient.post("/users", { username, email, firstName, lastName, password });
@@ -22,4 +22,4 @@ export const updateRole = (id, { role }) =>
 export const getAllUsers = () => axiosClient.get("/users");
 
 // Export list of roles for UI components
-export const ROLES = ["USER", "AGENCY", "ADMIN"];
+export const ROLES = ["USER", "AGENCY"];
