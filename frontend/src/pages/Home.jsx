@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { equipmentApi } from '../api/equipmentApi'
 import { useAuth } from '../context/AuthContext'
@@ -295,19 +295,27 @@ export default function Home() {
   // Default 4-day window starting tomorrow
   const [startDate, setStartDate] = useState(() => addDays(new Date(), 1))
   const [endDate, setEndDate] = useState(() => addDays(new Date(), 4))
-  const [searchLocation, setSearchLocation] = useState('Chartres')
+  const [searchLocation, setSearchLocation] = useState('')
+  const searchRequestIdRef = useRef(0)
 
   // Quick filter chips
   const [filterOperator, setFilterOperator] = useState(true)
   const [filterDelivery, setFilterDelivery] = useState(true)
 
-  useEffect(() => {
-    let active = true
+  const fetchEquipments = useCallback((loc = '', isInitial = false) => {
+    const currentRequestId = ++searchRequestIdRef.current
     setLoading(true)
+
+    const params = {}
+    const trimmedLoc = typeof loc === 'string' ? loc.trim() : ''
+    if (trimmedLoc) {
+      params.location = trimmedLoc
+    }
+
     equipmentApi
-      .getEquipments()
+      .getEquipments(params)
       .then((res) => {
-        if (!active) return
+        if (currentRequestId !== searchRequestIdRef.current) return
         const raw = Array.isArray(res.data) ? res.data : res.data?.content ?? []
         if (raw.length > 0) {
           const enriched = raw.map(enrichEquipment)
@@ -315,30 +323,51 @@ export default function Home() {
           setSelectedEquipment(enriched[0])
           setUsingDemoData(false)
         } else {
-          setEquipments(SHOWCASE_EQUIPMENTS)
-          setSelectedEquipment(SHOWCASE_EQUIPMENTS[0])
-          setUsingDemoData(true)
+          // If a location was searched or backend has 0 records, do NOT display mock data
+          if (trimmedLoc || !isInitial) {
+            setEquipments([])
+            setSelectedEquipment(null)
+            setUsingDemoData(false)
+          } else {
+            // Only on initial cold start if database is totally empty, show preview
+            setEquipments(SHOWCASE_EQUIPMENTS)
+            setSelectedEquipment(SHOWCASE_EQUIPMENTS[0])
+            setUsingDemoData(true)
+          }
         }
       })
       .catch(() => {
-        if (!active) return
-        setEquipments(SHOWCASE_EQUIPMENTS)
-        setSelectedEquipment(SHOWCASE_EQUIPMENTS[0])
-        setUsingDemoData(true)
+        if (currentRequestId !== searchRequestIdRef.current) return
+        if (isInitial) {
+          setEquipments(SHOWCASE_EQUIPMENTS)
+          setSelectedEquipment(SHOWCASE_EQUIPMENTS[0])
+          setUsingDemoData(true)
+        } else {
+          setEquipments([])
+          setSelectedEquipment(null)
+          setUsingDemoData(false)
+        }
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (currentRequestId === searchRequestIdRef.current) {
+          setLoading(false)
+        }
       })
-    return () => {
-      active = false
-    }
   }, [])
 
+  useEffect(() => {
+    // Initial load: fetch all equipment from the backend without location filter
+    fetchEquipments('', true)
+  }, [fetchEquipments])
+
   const handleSearch = (params) => {
-    if (params.location) setSearchLocation(params.location.split(',')[0])
+    const rawLoc = params.location ? params.location.split(',')[0].trim() : ''
+    setSearchLocation(rawLoc)
     if (params.machineType) setActiveCategory(params.machineType)
     if (params.startDate) setStartDate(parseISO(params.startDate))
     if (params.endDate) setEndDate(parseISO(params.endDate))
+
+    fetchEquipments(rawLoc, false)
   }
 
   const toggleFavorite = (id) => {
@@ -476,7 +505,7 @@ export default function Home() {
                   {filtered.length} machine{filtered.length !== 1 ? 's' : ''} available
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Within 40 km of {searchLocation} · {dateSubtitle}
+                  {searchLocation ? `Location matching "${searchLocation}"` : 'All locations'} · {dateSubtitle}
                   {usingDemoData && (
                     <span className="ml-2 text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full text-[10px] font-medium">
                       Preview catalog
