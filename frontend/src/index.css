@@ -19,6 +19,28 @@
   }
 }
 
+/* ─── AgriLoc Custom Green Scrollbar ─── */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #f0fdf4;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb {
+  background: #15803d;
+  border-radius: 9999px;
+  border: 2px solid #f0fdf4;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #14532d;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #15803d #f0fdf4;
+}
+
 /* Global cohesive dark surfaces for cards, inputs, and text */
 :where(.dark) .bg-white {
   background-color: #131D17;
