@@ -14,6 +14,9 @@ import {
   Info,
   Sliders,
   ShieldAlert,
+  Gauge,
+  Calendar,
+  Zap,
 } from 'lucide-react'
 
 // Backend enums strictly matching EquipmentCategory.java and EquipmentStatus.java
@@ -56,6 +59,9 @@ export default function AddEquipment({
     pricePerDay: '',
     location: '',
     imageUrl: '',
+    horsePower: '',
+    year: '',
+    instantBook: false,
     status: 'OPERATIONAL',
     isAvailable: true,
   })
@@ -145,6 +151,32 @@ export default function AddEquipment({
       errors.imageUrl = 'Image URL must not exceed 500 characters'
     }
 
+    // @Positive Integer (Java Integer: 1..2147483647)
+    const hpRaw = String(formData.horsePower ?? '').trim()
+    if (hpRaw !== '') {
+      if (!/^\d+$/.test(hpRaw)) {
+        errors.horsePower = 'Horsepower must be a positive whole number'
+      } else {
+        const hpNum = Number(hpRaw)
+        if (!Number.isSafeInteger(hpNum) || hpNum < 1 || hpNum > 2147483647) {
+          errors.horsePower = 'Horsepower must be between 1 and 2,147,483,647 hp'
+        }
+      }
+    }
+
+    // @Min(1900), @Max(2100)
+    const yearRaw = String(formData.year ?? '').trim()
+    if (yearRaw !== '') {
+      if (!/^\d+$/.test(yearRaw)) {
+        errors.year = 'Manufacturing year must be a valid integer'
+      } else {
+        const yearNum = Number(yearRaw)
+        if (!Number.isSafeInteger(yearNum) || yearNum < 1900 || yearNum > 2100) {
+          errors.year = 'Manufacturing year must be between 1900 and 2100'
+        }
+      }
+    }
+
     // Rule: Non-operational cannot be available
     if (formData.status !== 'OPERATIONAL' && formData.isAvailable) {
       errors.isAvailable = 'An equipment under maintenance or out of service cannot be marked available for rental'
@@ -182,6 +214,9 @@ export default function AddEquipment({
         pricePerDay: parseFloat(formData.pricePerDay),
         location: formData.location.trim() || null,
         imageUrl: formData.imageUrl.trim() || null,
+        horsePower: String(formData.horsePower ?? '').trim() !== '' ? Number(String(formData.horsePower).trim()) : null,
+        year: String(formData.year ?? '').trim() !== '' ? Number(String(formData.year).trim()) : null,
+        instantBook: Boolean(formData.instantBook),
         status: formData.status,
         isAvailable: formData.status === 'OPERATIONAL' ? Boolean(formData.isAvailable) : false,
         ownerId: Number(ownerId),
@@ -222,6 +257,9 @@ export default function AddEquipment({
       pricePerDay: '',
       location: '',
       imageUrl: '',
+      horsePower: '',
+      year: '',
+      instantBook: false,
       status: 'OPERATIONAL',
       isAvailable: true,
     })
@@ -242,14 +280,14 @@ export default function AddEquipment({
             if (onCancel) onCancel()
             else window.history.back()
           }}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-[#1B6B3A] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-[#1B6B3A] dark:hover:text-emerald-400 transition-colors cursor-pointer"
         >
           <ArrowLeft size={16} />
           <span>Back to fleet</span>
         </button>
 
         {isOwnerValid && (
-          <span className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2.5 py-1 rounded-full font-medium">
+          <span className="text-xs bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 px-2.5 py-1 rounded-full font-medium">
             Agency Owner #{ownerId}
           </span>
         )}
@@ -258,16 +296,16 @@ export default function AddEquipment({
       {/* ── FORM CARD ── */}
       <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs overflow-hidden">
         {/* Header Banner */}
-        <div className="p-6 sm:p-8 border-b border-gray-100 bg-gradient-to-r from-[#1B6B3A]/5 to-transparent">
+        <div className="p-6 sm:p-8 border-b border-gray-100 bg-gradient-to-r from-[#1B6B3A]/5 dark:from-emerald-900/20 to-transparent">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#EDF7F0] text-[#1B6B3A] flex items-center justify-center shrink-0 shadow-2xs">
+            <div className="w-12 h-12 rounded-xl bg-[#EDF7F0] text-[#1B6B3A] dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
               <Tractor size={24} />
             </div>
             <div>
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-gray-900">
                 Register New Equipment
               </h1>
-              <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                 Add an agricultural machine to your rental catalog with general availability status and daily rates.
               </p>
             </div>
@@ -276,14 +314,14 @@ export default function AddEquipment({
 
         {/* ── BLOCKER: OWNER ID INVALID / MISSING ── */}
         {!isOwnerValid && (
-          <div className="m-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 text-xs">
-            <ShieldAlert size={18} className="shrink-0 text-amber-700 mt-0.5" />
+          <div className="m-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs">
+            <ShieldAlert size={18} className="shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
             <div>
-              <div className="font-bold text-sm text-amber-900">
+              <div className="font-bold text-sm text-amber-900 dark:text-amber-100">
                 Authentication Required to Register Machinery
               </div>
-              <p className="mt-1 text-amber-800 leading-relaxed">
-                Equipment creation is restricted to verified agricultural agencies. An authentic positive safe integer <code className="font-mono bg-white/70 px-1 py-0.5 rounded">ownerId</code> is required (<code className="font-mono bg-white/70 px-1 py-0.5 rounded">current: {String(ownerId)}</code>). Submission is blocked until your agency profile is linked via the User module.
+              <p className="mt-1 text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                Equipment creation is restricted to verified agricultural agencies. An authentic positive safe integer <code className="font-mono bg-white/70 dark:bg-black/30 px-1 py-0.5 rounded">ownerId</code> is required (<code className="font-mono bg-white/70 dark:bg-black/30 px-1 py-0.5 rounded">current: {String(ownerId)}</code>). Submission is blocked until your agency profile is linked via the User module.
               </p>
             </div>
           </div>
@@ -291,17 +329,17 @@ export default function AddEquipment({
 
         {/* ── SUCCESS BANNER ── */}
         {successCreated && (
-          <div className="m-6 p-5 rounded-xl bg-[#EDF7F0] border border-emerald-200 text-[#1B6B3A] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+          <div className="m-6 p-5 rounded-xl bg-[#EDF7F0] border border-emerald-200 dark:border-emerald-800/70 text-[#1B6B3A] dark:text-emerald-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
             <div className="flex items-start gap-2.5">
               <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
               <div>
                 <div className="font-bold text-sm">
                   Equipment successfully registered!
                 </div>
-                <p className="mt-1 text-emerald-900">
+                <p className="mt-1 text-emerald-900 dark:text-emerald-200">
                   <span className="font-semibold">{successCreated.name}</span> has been stored in PostgreSQL with ID <span className="font-mono font-bold">#{successCreated.id}</span> at €{successCreated.pricePerDay}/day.
                 </p>
-                <p className="text-[11px] text-emerald-700 mt-1">
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1">
                   Further submission is locked. Click &quot;Add another machine&quot; to reset the form, or return to your fleet.
                 </p>
               </div>
@@ -313,7 +351,7 @@ export default function AddEquipment({
                   if (onCancel) onCancel()
                   else window.history.back()
                 }}
-                className="bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 px-3.5 py-2 rounded-xl font-semibold text-xs transition-colors cursor-pointer shadow-2xs"
+                className="bg-white border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 px-3.5 py-2 rounded-xl font-semibold text-xs transition-colors cursor-pointer shadow-2xs"
               >
                 Back to fleet
               </button>
@@ -330,7 +368,7 @@ export default function AddEquipment({
 
         {/* ── SERVER ERROR BANNER ── */}
         {serverError && (
-          <div className="m-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start gap-2.5 text-xs">
+          <div className="m-6 p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/70 text-red-700 dark:text-red-300 flex items-start gap-2.5 text-xs">
             <AlertCircle size={18} className="shrink-0 mt-0.5" />
             <div>
               <span className="font-semibold">{serverError}</span>
@@ -362,8 +400,8 @@ export default function AddEquipment({
                   placeholder="e.g. John Deere 6R 155 Tractor"
                   className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
                     fieldErrors.name
-                      ? 'border-red-400 bg-red-50/30'
-                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white'
+                      ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
                   }`}
                   disabled={loading || !isOwnerValid || Boolean(successCreated)}
                 />
@@ -389,8 +427,8 @@ export default function AddEquipment({
                   onChange={handleChange}
                   className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 outline-none transition-colors cursor-pointer ${
                     fieldErrors.category
-                      ? 'border-red-400 bg-red-50/30'
-                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white'
+                      ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
                   }`}
                   disabled={loading || !isOwnerValid || Boolean(successCreated)}
                 >
@@ -427,8 +465,8 @@ export default function AddEquipment({
                     placeholder="250.00"
                     className={`w-full bg-[#F6F7F2] border rounded-xl pl-8 pr-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
                       fieldErrors.pricePerDay
-                        ? 'border-red-400 bg-red-50/30'
-                        : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white'
+                        ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                        : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
                     }`}
                     disabled={loading || !isOwnerValid || Boolean(successCreated)}
                   />
@@ -459,8 +497,8 @@ export default function AddEquipment({
                   placeholder="e.g. Chartres, Eure-et-Loir (28000)"
                   className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
                     fieldErrors.location
-                      ? 'border-red-400 bg-red-50/30'
-                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white'
+                      ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
                   }`}
                   disabled={loading || !isOwnerValid || Boolean(successCreated)}
                 />
@@ -488,8 +526,8 @@ export default function AddEquipment({
                   placeholder="Detail machine specifications, maintenance history, compatible attachments, guidance systems..."
                   className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
                     fieldErrors.description
-                      ? 'border-red-400 bg-red-50/30'
-                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white'
+                      ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
                   }`}
                   disabled={loading || !isOwnerValid || Boolean(successCreated)}
                 />
@@ -501,6 +539,72 @@ export default function AddEquipment({
                   )}
                   <span className="text-gray-400">{formData.description.length}/2000</span>
                 </div>
+              </div>
+
+              {/* Horsepower */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
+                  <Gauge size={13} className="text-gray-400" />
+                  Engine Power (hp)
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  min="1"
+                  max="2147483647"
+                  name="horsePower"
+                  value={formData.horsePower}
+                  onChange={handleChange}
+                  placeholder="e.g. 155"
+                  className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
+                    fieldErrors.horsePower
+                      ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
+                  }`}
+                  disabled={loading || !isOwnerValid || Boolean(successCreated)}
+                />
+                {fieldErrors.horsePower ? (
+                  <span className="text-red-600 text-[11px] font-medium block mt-1">
+                    {fieldErrors.horsePower}
+                  </span>
+                ) : (
+                  <span className="text-gray-400 text-[11px] block mt-1">
+                    Optional positive integer (hp)
+                  </span>
+                )}
+              </div>
+
+              {/* Manufacturing Year */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
+                  <Calendar size={13} className="text-gray-400" />
+                  Manufacturing Year
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  min="1900"
+                  max="2100"
+                  name="year"
+                  value={formData.year}
+                  onChange={handleChange}
+                  placeholder="e.g. 2022"
+                  className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
+                    fieldErrors.year
+                      ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
+                  }`}
+                  disabled={loading || !isOwnerValid || Boolean(successCreated)}
+                />
+                {fieldErrors.year ? (
+                  <span className="text-red-600 text-[11px] font-medium block mt-1">
+                    {fieldErrors.year}
+                  </span>
+                ) : (
+                  <span className="text-gray-400 text-[11px] block mt-1">
+                    Optional year between 1900 and 2100
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -518,11 +622,11 @@ export default function AddEquipment({
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Status
                 </label>
-                <select
+                  <select
                   name="status"
                   value={formData.status}
                   onChange={handleChange}
-                  className="w-full bg-[#F6F7F2] border border-gray-200/90 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 outline-none focus:border-[#1B6B3A] focus:bg-white transition-colors cursor-pointer"
+                  className="w-full bg-[#F6F7F2] border border-gray-200/90 rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 outline-none focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17] transition-colors cursor-pointer"
                   disabled={loading || !isOwnerValid || Boolean(successCreated)}
                 >
                   {BACKEND_STATUSES.map((st) => (
@@ -576,6 +680,33 @@ export default function AddEquipment({
                   </span>
                 )}
               </div>
+
+              {/* instantBook Toggle (Metadata only) */}
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
+                  <Zap size={13} className="text-amber-500" />
+                  Instant Book Preference (Metadata Only)
+                </label>
+                <div className="p-3 rounded-xl border bg-[#F6F7F2] border-gray-200/90 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-xs font-semibold text-gray-800">
+                      Mark as Instant Book Eligible
+                    </div>
+                    <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                      Stored as catalog metadata only — does not change the reservation approval or booking workflow.
+                    </div>
+                  </div>
+
+                  <input
+                    type="checkbox"
+                    name="instantBook"
+                    checked={formData.instantBook}
+                    onChange={handleChange}
+                    disabled={loading || !isOwnerValid || Boolean(successCreated)}
+                    className="w-5 h-5 accent-[#1B6B3A] rounded cursor-pointer disabled:cursor-not-allowed shrink-0"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -600,8 +731,8 @@ export default function AddEquipment({
                   placeholder="https://images.unsplash.com/... or https://your-cdn.com/tractor.jpg"
                   className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
                     fieldErrors.imageUrl
-                      ? 'border-red-400 bg-red-50/30'
-                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white'
+                      ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                      : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
                   }`}
                   disabled={loading || !isOwnerValid || Boolean(successCreated)}
                 />
@@ -659,7 +790,7 @@ export default function AddEquipment({
                 else window.history.back()
               }}
               disabled={loading}
-              className="px-5 py-2.5 rounded-xl border border-gray-200/90 hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl border border-gray-200/90 hover:bg-gray-50 dark:hover:bg-[#19261E] text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
@@ -667,7 +798,7 @@ export default function AddEquipment({
             <button
               type="submit"
               disabled={loading || !isOwnerValid || Boolean(successCreated)}
-              className="bg-[#1B6B3A] hover:bg-[#15572F] disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold px-6 py-2.5 rounded-xl transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
+              className="bg-[#1B6B3A] hover:bg-[#15572F] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold px-6 py-2.5 rounded-xl transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
             >
               {loading ? (
                 <>

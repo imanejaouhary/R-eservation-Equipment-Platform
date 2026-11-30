@@ -23,6 +23,9 @@ import {
   AlertTriangle,
   X,
   CheckCircle2,
+  Gauge,
+  Calendar,
+  Zap,
 } from 'lucide-react'
 
 // Strict validation helper matching parsePositiveSafeInteger in EditEquipment.jsx
@@ -401,14 +404,14 @@ export default function MyEquipments({ ownerId = null }) {
         {/* ── HEADER ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1B6B3A] uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1B6B3A] dark:text-emerald-400 uppercase tracking-wider mb-1">
               <Tractor size={15} />
               <span>Agency Fleet Management</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-gray-900">
               My Machinery Fleet
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 mt-1">
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
               {isOwnerValid
                 ? `Managing equipment catalog for Agency Owner #${ownerId}`
                 : 'Manage your agricultural machines, pricing, operational state and general rental availability'}
@@ -422,7 +425,7 @@ export default function MyEquipments({ ownerId = null }) {
                 onClick={handleRefreshAll}
                 disabled={loading}
                 title="Refresh equipment list"
-                className="p-2.5 rounded-xl border border-gray-200/90 bg-white hover:bg-gray-50 text-gray-600 transition-colors shadow-2xs cursor-pointer"
+                className="p-2.5 rounded-xl border border-gray-200/90 bg-white hover:bg-gray-50 dark:hover:bg-[#19261E] text-gray-600 transition-colors shadow-2xs cursor-pointer"
               >
                 <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               </button>
@@ -473,15 +476,15 @@ export default function MyEquipments({ ownerId = null }) {
 
         {/* ── ACTION SUCCESS NOTIFICATION ── */}
         {actionSuccessMessage && (
-          <div className="mb-6 p-4 rounded-xl bg-[#EDF7F0] border border-emerald-200 text-[#1B6B3A] flex items-center justify-between gap-3 text-xs shadow-2xs">
+          <div className="mb-6 p-4 rounded-xl bg-[#EDF7F0] border border-emerald-200 dark:border-emerald-800/70 text-[#1B6B3A] dark:text-emerald-300 flex items-center justify-between gap-3 text-xs shadow-2xs">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 size={18} className="shrink-0" />
-              <span className="font-medium text-emerald-900">{actionSuccessMessage}</span>
+              <span className="font-medium text-emerald-900 dark:text-emerald-100">{actionSuccessMessage}</span>
             </div>
             <button
               type="button"
               onClick={() => setActionSuccessMessage(null)}
-              className="text-emerald-700 hover:text-emerald-950 p-1 rounded hover:bg-emerald-100 transition-colors cursor-pointer"
+              className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-100 p-1 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer"
               aria-label="Close notification"
             >
               <X size={15} />
@@ -491,15 +494,15 @@ export default function MyEquipments({ ownerId = null }) {
 
         {/* ── ACTION ERROR NOTIFICATION ── */}
         {actionErrorMessage && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between gap-3 text-xs shadow-2xs">
+          <div className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200 flex items-center justify-between gap-3 text-xs shadow-2xs">
             <div className="flex items-center gap-2.5">
-              <AlertCircle size={18} className="shrink-0 text-rose-600" />
-              <span className="font-medium text-rose-900">{actionErrorMessage}</span>
+              <AlertCircle size={18} className="shrink-0 text-rose-600 dark:text-rose-400" />
+              <span className="font-medium text-rose-900 dark:text-rose-100">{actionErrorMessage}</span>
             </div>
             <button
               type="button"
               onClick={() => setActionErrorMessage(null)}
-              className="text-rose-700 hover:text-rose-950 p-1 rounded hover:bg-rose-100 transition-colors cursor-pointer"
+              className="text-rose-700 dark:text-rose-300 hover:text-rose-950 dark:hover:text-rose-100 p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
               aria-label="Close notification"
             >
               <X size={15} />
@@ -550,12 +553,12 @@ export default function MyEquipments({ ownerId = null }) {
 
               <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-emerald-800 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
                     Available for rent
                   </span>
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 </div>
-                <div className="font-display font-extrabold text-2xl sm:text-3xl text-[#1B6B3A] mt-1">
+                <div className="font-display font-extrabold text-2xl sm:text-3xl text-[#1B6B3A] dark:text-emerald-400 mt-1">
                   {stats.available}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-1">
@@ -565,12 +568,12 @@ export default function MyEquipments({ ownerId = null }) {
 
               <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
                     Unavailable / Maint.
                   </span>
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                 </div>
-                <div className="font-display font-extrabold text-2xl sm:text-3xl text-amber-900 mt-1">
+                <div className="font-display font-extrabold text-2xl sm:text-3xl text-amber-900 dark:text-amber-200 mt-1">
                   {stats.unavailable}
                 </div>
                 <div className="text-[11px] text-gray-400 mt-1">
@@ -742,10 +745,19 @@ export default function MyEquipments({ ownerId = null }) {
                             <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 pointer-events-none" />
 
                             {/* Top Badges */}
-                            <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
+                            <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-1.5 flex-wrap">
                               <span className="bg-white/95 backdrop-blur-xs text-gray-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">
                                 {categoryLabel}
                               </span>
+                              {eq.instantBook === true && (
+                                <span
+                                  title="Instant Book metadata flag only — does not alter booking workflow"
+                                  className="inline-flex items-center gap-1 bg-amber-50/95 dark:bg-amber-950/90 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-xs"
+                                >
+                                  <Zap size={10} className="text-amber-500" />
+                                  Instant Book
+                                </span>
+                              )}
                             </div>
 
                             {/* Bottom Status Badges */}
@@ -786,7 +798,7 @@ export default function MyEquipments({ ownerId = null }) {
                                 {eq.name}
                               </h3>
                               <div className="text-right shrink-0">
-                                <span className="font-display font-extrabold text-[#1B6B3A] text-base leading-none block">
+                                <span className="font-display font-extrabold text-[#1B6B3A] dark:text-emerald-400 text-base leading-none block">
                                   €{eq.pricePerDay != null ? eq.pricePerDay.toLocaleString() : '—'}
                                 </span>
                                 <span className="text-[11px] text-gray-400 mt-0.5 block">
@@ -795,10 +807,27 @@ export default function MyEquipments({ ownerId = null }) {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1 text-xs text-gray-500 mt-1.5">
+                            <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 mt-1.5">
                               <MapPin size={12} className="text-gray-400 shrink-0" />
                               <span className="truncate">{eq.location || 'Location unassigned'}</span>
                             </div>
+
+                            {(eq.horsePower != null || eq.year != null) && (
+                              <div className="flex items-center gap-2 flex-wrap mt-2">
+                                {eq.horsePower != null && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-medium bg-[#F6F7F2] text-gray-700 border border-gray-200/80 px-2 py-0.5 rounded-md">
+                                    <Gauge size={11} className="text-[#1B6B3A] dark:text-emerald-400" />
+                                    {eq.horsePower} hp
+                                  </span>
+                                )}
+                                {eq.year != null && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-medium bg-[#F6F7F2] text-gray-700 border border-gray-200/80 px-2 py-0.5 rounded-md">
+                                    <Calendar size={11} className="text-[#1B6B3A] dark:text-emerald-400" />
+                                    {eq.year}
+                                  </span>
+                                )}
+                              </div>
+                            )}
 
                             {eq.description && (
                               <p className="text-[11px] text-gray-600 line-clamp-2 mt-2 leading-relaxed">
@@ -809,7 +838,7 @@ export default function MyEquipments({ ownerId = null }) {
                         </div>
 
                         {/* Actions Toolbar */}
-                        <div className="px-4 py-3 bg-[#F6F7F2]/60 border-t border-gray-100 flex items-center justify-between gap-1 text-xs">
+                        <div className="px-4 py-3 bg-[#F6F7F2]/60 dark:bg-[#0B120E]/60 border-t border-gray-100 flex items-center justify-between gap-1 text-xs">
                           {(() => {
                             const isThisItemUpdating = updatingAvailabilityId === eq.id
                             const isAnyItemUpdating = updatingAvailabilityId !== null
@@ -844,14 +873,14 @@ export default function MyEquipments({ ownerId = null }) {
                                     : isAnyItemUpdating || isDeletingAny
                                     ? 'text-gray-400 bg-gray-50 cursor-not-allowed opacity-50'
                                     : eq.isAvailable
-                                    ? 'text-[#1B6B3A] hover:bg-emerald-50 hover:text-[#15572F] cursor-pointer'
-                                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer'
+                                    ? 'text-[#1B6B3A] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-[#15572F] dark:hover:text-emerald-300 cursor-pointer'
+                                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1F2E25] hover:text-gray-900 cursor-pointer'
                                 }`}
                               >
                                 {isThisItemUpdating ? (
-                                  <Loader2 size={15} className="animate-spin text-[#1B6B3A]" />
+                                  <Loader2 size={15} className="animate-spin text-[#1B6B3A] dark:text-emerald-400" />
                                 ) : eq.isAvailable ? (
-                                  <ToggleRight size={17} className={isAnyItemUpdating || isDeletingAny ? 'text-gray-400' : 'text-[#1B6B3A]'} />
+                                  <ToggleRight size={17} className={isAnyItemUpdating || isDeletingAny ? 'text-gray-400' : 'text-[#1B6B3A] dark:text-emerald-400'} />
                                 ) : (
                                   <ToggleLeft size={17} className={cannotActivate || isAnyItemUpdating || isDeletingAny ? 'text-gray-300' : 'text-gray-400'} />
                                 )}
@@ -871,7 +900,7 @@ export default function MyEquipments({ ownerId = null }) {
                               type="button"
                               onClick={() => handleEdit(eq)}
                               title="Edit equipment details"
-                              className="inline-flex items-center gap-1 text-gray-700 hover:text-[#1B6B3A] font-medium px-2 py-1 rounded hover:bg-white transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 text-gray-700 hover:text-[#1B6B3A] dark:hover:text-emerald-400 font-medium px-2 py-1 rounded hover:bg-white dark:hover:bg-[#19261E] transition-colors cursor-pointer"
                             >
                               <Edit size={13} />
                               <span>Edit</span>
@@ -890,7 +919,7 @@ export default function MyEquipments({ ownerId = null }) {
                               className={`inline-flex items-center gap-1 font-medium px-2 py-1 rounded transition-colors ${
                                 updatingAvailabilityId !== null || deleting || equipmentToDelete !== null
                                   ? 'text-gray-400 bg-gray-50 cursor-not-allowed opacity-50'
-                                  : 'text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer'
+                                  : 'text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer'
                               }`}
                             >
                               <Trash2 size={13} />
@@ -953,14 +982,14 @@ export default function MyEquipments({ ownerId = null }) {
           <div className="bg-white w-full max-w-md rounded-2xl border border-gray-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="p-6 border-b border-gray-100 flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0 border border-red-100">
+              <div className="w-12 h-12 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 border border-red-100 dark:border-red-900/60">
                 <AlertTriangle size={24} />
               </div>
               <div className="flex-1 min-w-0">
                 <h3 id="delete-modal-title" className="font-display font-extrabold text-gray-900 text-lg">
                   Delete Equipment
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Permanent removal from your agency catalog
                 </p>
               </div>
@@ -968,7 +997,7 @@ export default function MyEquipments({ ownerId = null }) {
                 type="button"
                 onClick={cancelDelete}
                 disabled={deleting}
-                className="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-40"
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-40"
                 aria-label="Close dialog"
               >
                 <X size={18} />
@@ -985,29 +1014,29 @@ export default function MyEquipments({ ownerId = null }) {
                 (ID: <span className="font-mono font-semibold">#{equipmentToDelete.id}</span>)?
               </p>
 
-              <div className="p-3.5 bg-red-50 border border-red-200/80 rounded-xl text-xs text-red-800 leading-relaxed flex items-start gap-2.5">
-                <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-red-50 dark:bg-red-950/40 border border-red-200/80 dark:border-red-800/70 rounded-xl text-xs text-red-800 dark:text-red-200 leading-relaxed flex items-start gap-2.5">
+                <AlertCircle size={16} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold block text-red-900">Warning: Irreversible Action</span>
+                  <span className="font-semibold block text-red-900 dark:text-red-100">Warning: Irreversible Action</span>
                   This machinery will be deleted from the database. It will immediately cease to be available for future bookings.
                 </div>
               </div>
 
               {deleteError && (
-                <div className="p-3 bg-red-100/70 border border-red-300 rounded-xl text-xs text-red-900 font-medium flex items-start gap-2">
-                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-red-700" />
+                <div className="p-3 bg-red-100/70 dark:bg-red-950/60 border border-red-300 dark:border-red-800 rounded-xl text-xs text-red-900 dark:text-red-200 font-medium flex items-start gap-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-red-700 dark:text-red-400" />
                   <span>{deleteError}</span>
                 </div>
               )}
             </div>
 
             {/* Modal Footer Actions */}
-            <div className="p-4 sm:p-6 bg-[#F6F7F2]/80 border-t border-gray-100 flex items-center justify-end gap-3">
+            <div className="p-4 sm:p-6 bg-[#F6F7F2]/80 dark:bg-[#0B120E]/80 border-t border-gray-100 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={cancelDelete}
                 disabled={deleting}
-                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 dark:hover:bg-[#19261E] text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
