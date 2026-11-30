@@ -1,10 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-<<<<<<< HEAD
-import { Bell, Plus, Menu, X, Sun, Moon } from 'lucide-react'
-=======
-import { Bell, Plus, Menu, X, Tractor, Sun, Moon, LogOut, ShieldCheck, User } from 'lucide-react'
->>>>>>> 019836d5c9824f66fdf7c855d843b3a333a4ddd0
+import { Bell, Plus, Menu, X, Sun, Moon, LogOut, ShieldCheck } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 
