@@ -48,6 +48,16 @@ public class Equipment {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    @Column(name = "horse_power")
+    private Integer horsePower;
+
+    @Column(name = "manufacturing_year")
+    private Integer year;
+
+    @Column(name = "instant_book", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean instantBook = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -64,6 +74,9 @@ public class Equipment {
         }
         if (this.isAvailable == null) {
             this.isAvailable = true;
+        }
+        if (this.instantBook == null) {
+            this.instantBook = false;
         }
         enforceAvailabilityConsistency();
     }

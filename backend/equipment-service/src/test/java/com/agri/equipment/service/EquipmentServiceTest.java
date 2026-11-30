@@ -44,6 +44,9 @@ class EquipmentServiceTest {
                 .pricePerDay(new BigDecimal("250.00"))
                 .status(EquipmentStatus.MAINTENANCE)
                 .isAvailable(true)
+                .horsePower(120)
+                .year(2021)
+                .instantBook(true)
                 .build();
 
         when(equipmentRepository.save(any(Equipment.class))).thenAnswer(inv -> {
@@ -57,6 +60,9 @@ class EquipmentServiceTest {
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.getStatus()).isEqualTo("MAINTENANCE");
         assertThat(result.getIsAvailable()).isFalse();
+        assertThat(result.getHorsePower()).isEqualTo(120);
+        assertThat(result.getYear()).isEqualTo(2021);
+        assertThat(result.getInstantBook()).isTrue();
     }
 
     @Test

@@ -23,14 +23,32 @@ public class EquipmentMapper {
                 .ownerId(dto.getOwnerId())
                 .location(dto.getLocation())
                 .imageUrl(dto.getImageUrl())
+                .horsePower(dto.getHorsePower())
+                .year(dto.getYear())
+                .instantBook(dto.getInstantBook() != null ? dto.getInstantBook() : false)
                 .build();
         equipment.enforceAvailabilityConsistency();
         return equipment;
     }
 
+    /**
+     * Met à jour une entité {@link Equipment} existante à partir d'un {@link EquipmentRequestDTO}.
+     * <p>
+     * Sémantique de mise à jour (rétrocompatible avec les payloads frontend partiels) :
+     * <ul>
+     *   <li>Les champs obligatoires ({@code name}, {@code category}, {@code pricePerDay}) sont toujours mis à jour.</li>
+     *   <li>Les champs optionnels omis ({@code null}) conservent leur valeur existante afin d'éviter toute perte
+     *       accidentelle de données lors d'appels PUT partiels ou hérités.</li>
+     *   <li>Les champs texte optionnels ({@code description}, {@code location}, {@code imageUrl}) peuvent être
+     *       explicitement effacés en envoyant une chaîne vide {@code ""} (normalisée en {@code null}).</li>
+     *   <li>{@code instantBook} peut être réinitialisé en envoyant {@code false}.</li>
+     * </ul>
+     */
     public void updateEntity(Equipment equipment, EquipmentRequestDTO dto) {
         equipment.setName(dto.getName().trim());
-        equipment.setDescription(dto.getDescription());
+        if (dto.getDescription() != null) {
+            equipment.setDescription(normalizeOptionalText(dto.getDescription()));
+        }
         equipment.setCategory(dto.getCategory());
         equipment.setPricePerDay(dto.getPricePerDay());
         if (dto.getStatus() != null) {
@@ -39,10 +57,30 @@ public class EquipmentMapper {
         if (dto.getIsAvailable() != null) {
             equipment.setIsAvailable(dto.getIsAvailable());
         }
-        equipment.setOwnerId(dto.getOwnerId());
-        equipment.setLocation(dto.getLocation());
-        equipment.setImageUrl(dto.getImageUrl());
+        if (dto.getOwnerId() != null) {
+            equipment.setOwnerId(dto.getOwnerId());
+        }
+        if (dto.getLocation() != null) {
+            equipment.setLocation(normalizeOptionalText(dto.getLocation()));
+        }
+        if (dto.getImageUrl() != null) {
+            equipment.setImageUrl(normalizeOptionalText(dto.getImageUrl()));
+        }
+        if (dto.getHorsePower() != null) {
+            equipment.setHorsePower(dto.getHorsePower());
+        }
+        if (dto.getYear() != null) {
+            equipment.setYear(dto.getYear());
+        }
+        if (dto.getInstantBook() != null) {
+            equipment.setInstantBook(dto.getInstantBook());
+        }
         equipment.enforceAvailabilityConsistency();
+    }
+
+    private String normalizeOptionalText(String value) {
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public EquipmentResponseDTO toResponseDTO(Equipment equipment) {
@@ -57,6 +95,9 @@ public class EquipmentMapper {
                 .ownerId(equipment.getOwnerId())
                 .location(equipment.getLocation())
                 .imageUrl(equipment.getImageUrl())
+                .horsePower(equipment.getHorsePower())
+                .year(equipment.getYear())
+                .instantBook(equipment.getInstantBook())
                 .createdAt(equipment.getCreatedAt())
                 .updatedAt(equipment.getUpdatedAt())
                 .build();

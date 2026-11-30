@@ -28,6 +28,9 @@ public class EquipmentResponseDTO {
     private Long ownerId;
     private String location;
     private String imageUrl;
+    private Integer horsePower;
+    private Integer year;
+    private Boolean instantBook;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

@@ -44,4 +44,13 @@ public class EquipmentRequestDTO {
 
     @Size(max = 500, message = "L'URL de l'image ne doit pas dépasser 500 caractères")
     private String imageUrl;
+
+    @Positive(message = "La puissance (horsePower) doit être positive")
+    private Integer horsePower;
+
+    @Min(value = 1900, message = "L'année de fabrication doit être supérieure ou égale à 1900")
+    @Max(value = 2100, message = "L'année de fabrication est invalide")
+    private Integer year;
+
+    private Boolean instantBook;
 }

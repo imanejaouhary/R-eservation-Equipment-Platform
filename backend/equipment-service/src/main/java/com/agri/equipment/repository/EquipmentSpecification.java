@@ -21,6 +21,7 @@ public final class EquipmentSpecification {
             EquipmentStatus status,
             Boolean isAvailable,
             Long ownerId,
+            String location,
             BigDecimal minPrice,
             BigDecimal maxPrice) {
 
@@ -46,6 +47,9 @@ public final class EquipmentSpecification {
             }
             if (ownerId != null) {
                 predicates.add(cb.equal(root.get("ownerId"), ownerId));
+            }
+            if (location != null && !location.isBlank()) {
+                predicates.add(cb.like(cb.lower(root.get("location")), "%" + location.trim().toLowerCase() + "%"));
             }
             if (minPrice != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("pricePerDay"), minPrice));

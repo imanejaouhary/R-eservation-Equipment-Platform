@@ -32,12 +32,13 @@ public class EquipmentService {
             EquipmentStatus status,
             Boolean isAvailable,
             Long ownerId,
+            String location,
             BigDecimal minPrice,
             BigDecimal maxPrice,
             Pageable pageable) {
 
         Specification<Equipment> spec = EquipmentSpecification.withFilters(
-                search, category, status, isAvailable, ownerId, minPrice, maxPrice);
+                search, category, status, isAvailable, ownerId, location, minPrice, maxPrice);
         return equipmentRepository.findAll(spec, pageable)
                 .map(equipmentMapper::toResponseDTO);
     }

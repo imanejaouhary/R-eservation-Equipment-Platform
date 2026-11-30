@@ -31,12 +31,13 @@ public class EquipmentController {
             @RequestParam(required = false) EquipmentStatus status,
             @RequestParam(required = false) Boolean isAvailable,
             @RequestParam(required = false) Long ownerId,
+            @RequestParam(required = false) String location,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 
         return ResponseEntity.ok(equipmentService.getAllEquipments(
-                search, category, status, isAvailable, ownerId, minPrice, maxPrice, pageable));
+                search, category, status, isAvailable, ownerId, location, minPrice, maxPrice, pageable));
     }
 
     @GetMapping("/{id}")
