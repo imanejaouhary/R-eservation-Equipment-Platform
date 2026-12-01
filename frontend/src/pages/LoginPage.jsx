@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, AlertCircle, Eye, EyeOff, Tractor } from 'lucide-react';
+import { Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { loginUser } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 
@@ -71,12 +71,14 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#F7F5EF] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8">
       {/* Header */}
       <header className="w-full max-w-7xl flex justify-between items-center py-4">
-        <div className="flex items-center gap-2.5 cursor-default">
-          <div className="w-9 h-9 bg-[#1B6A2E] rounded-xl flex items-center justify-center">
-            <Tractor className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-display text-[#1B6A2E] font-extrabold text-lg">AgriLoc</span>
-        </div>
+        <Link to="/" className="flex items-center shrink-0 group">
+          <img
+            src="/agriloc-logo.png"
+            alt="AgriLoc"
+            style={{ height: 'auto', maxHeight: '40px', maxWidth: '150px', objectFit: 'contain' }}
+            className="transition-opacity group-hover:opacity-85"
+          />
+        </Link>
         <Link to="/register" className="text-[#1B6A2E] hover:underline font-medium">
           Create an account
         </Link>

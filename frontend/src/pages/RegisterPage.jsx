@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Building2, Tractor, AlertCircle, CheckCircle2, Eye, EyeOff, Check, Circle, ShieldCheck } from 'lucide-react';
+import { User, Mail, Lock, Building2, AlertCircle, CheckCircle2, Eye, EyeOff, Check, Circle, ShieldCheck } from 'lucide-react';
 import { registerUser } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 
@@ -129,11 +129,15 @@ export default function RegisterPage() {
     <div className="min-h-[100dvh] bg-[#F7F5EF] flex flex-col" style={{ minHeight: '100dvh' }}>
       {/* Header – compact */}
       <header className="flex justify-between items-center px-4 py-2 h-14 max-w-7xl mx-auto w-full">
-        <div className="flex items-center gap-2.5 flex-1 cursor-default">
-          <div className="w-9 h-9 bg-[#1B6A2E] rounded-xl flex items-center justify-center shadow-xs">
-            <Tractor className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-display text-[#1B6A2E] font-extrabold text-lg">AgriLoc</span>
+        <div className="flex-1">
+          <Link to="/" className="inline-flex items-center shrink-0 group">
+            <img
+              src="/agriloc-logo.png"
+              alt="AgriLoc"
+              style={{ height: 'auto', maxHeight: '40px', maxWidth: '150px', objectFit: 'contain' }}
+              className="transition-opacity group-hover:opacity-85"
+            />
+          </Link>
         </div>
         <Link to="/login" className="text-[#1B6A2E] hover:underline font-medium">Sign in</Link>
       </header>
