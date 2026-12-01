@@ -16,51 +16,72 @@ const extractUser = (payload) => {
     firstName: candidate.firstName || "",
     lastName: candidate.lastName || "",
     role: candidate.role || "USER",
+    emailVerified:
+      candidate.emailVerified !== undefined
+        ? Boolean(candidate.emailVerified)
+        : candidate.verified !== undefined
+          ? Boolean(candidate.verified)
+          : undefined,
   };
 };
 
 export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(() => localStorage.getItem("token") || null);
   const [currentUser, setCurrentUser] = useState(() => {
     try {
+      const storedToken = localStorage.getItem("token");
       const storedUser = localStorage.getItem("currentUser");
-      return storedUser ? extractUser(JSON.parse(storedUser)) : null;
+      const parsed = storedUser ? extractUser(JSON.parse(storedUser)) : null;
+      if (!storedToken || !parsed || parsed.emailVerified !== true) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("agriloc_token");
+        localStorage.removeItem("currentUser");
+        localStorage.removeItem("user");
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
   });
-  const [token, setToken] = useState(() => localStorage.getItem("token") || null);
 
   useEffect(() => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.id || !token) return;
     let cancelled = false;
     getUserById(currentUser.id)
       .then((res) => {
         if (cancelled) return;
         const fresh = extractUser(res?.data ?? res);
-        if (fresh && fresh.id) {
+        if (fresh && fresh.id && fresh.emailVerified === true) {
           setCurrentUser(fresh);
           localStorage.setItem("currentUser", JSON.stringify(fresh));
+        } else {
+          logout();
         }
       })
-      .catch(() => {
-        // Keep cached session if refresh fails
+      .catch((err) => {
+        if (cancelled) return;
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          logout();
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [currentUser?.id]);
+  }, [currentUser?.id, token]);
 
   const login = (userData) => {
     const user = extractUser(userData);
     const receivedToken = userData?.token ?? userData?.data?.token ?? null;
+    if (!user || !receivedToken || user.emailVerified !== true) {
+      logout();
+      return;
+    }
     setCurrentUser(user);
-    if (user) {
-      localStorage.setItem("currentUser", JSON.stringify(user));
-    }
-    if (receivedToken) {
-      setToken(receivedToken);
-      localStorage.setItem("token", receivedToken);
-    }
+    localStorage.setItem("currentUser", JSON.stringify(user));
+    setToken(receivedToken);
+    localStorage.setItem("token", receivedToken);
   };
 
   const updateCurrentUser = (userData) => {
@@ -82,11 +103,13 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.removeItem("token");
     sessionStorage.removeItem("currentUser");
     sessionStorage.removeItem("user");
+    sessionStorage.removeItem("agriloc_admin_gate");
   };
 
   const register = async (payload) => {
-    const response = await registerUser(payload);
-    login(response.data);
+    // Enregistrement sans connexion automatique – l'utilisateur doit vérifier son email
+    await registerUser(payload);
+    // Pas de login ici; le UI affichera un message de confirmation
   };
 
   const refreshUser = async (id) => {
@@ -94,9 +117,20 @@ export const AuthProvider = ({ children }) => {
     updateCurrentUser(response.data);
   };
 
+  const isAuthenticated = Boolean(currentUser && token && currentUser.emailVerified === true);
+
   return (
     <AuthContext.Provider
-      value={{ currentUser, token, login, logout, register, refreshUser, updateCurrentUser }}
+      value={{
+        currentUser,
+        token,
+        isAuthenticated,
+        login,
+        logout,
+        register,
+        refreshUser,
+        updateCurrentUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

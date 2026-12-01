@@ -42,7 +42,15 @@ public class SecurityConfig {
             .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, "/api/users", "/api/users/register", "/api/users/login").permitAll()
+                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/users/verify-email").permitAll()
+                .requestMatchers(HttpMethod.POST,
+                        "/api/users",
+                        "/api/users/register",
+                        "/api/users/login",
+                        "/api/users/resend-verification",
+                        "/api/users/admin/verify-access-code",
+                        "/api/users/admin/login").permitAll()
                 .anyRequest().authenticated()
             );
 
