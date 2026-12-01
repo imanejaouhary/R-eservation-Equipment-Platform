@@ -4,11 +4,52 @@
 
 import axiosClient from "./axiosClient";
 
-export const loginUser = ({ username, password }) =>
+// ── Auth (email‑verification via API Gateway /api/users/**) ──
+export const authLogin = ({ username, password }) =>
   axiosClient.post("/users/login", { username, password });
 
-export const registerUser = ({ username, email, firstName, lastName, password, role }) =>
-  axiosClient.post("/users/register", { username, email, firstName, lastName, password, role });
+export const loginUser = ({ username, password }) =>
+  authLogin({ username, password });
+
+export const verifyEmail = (token) =>
+  axiosClient.get(`/users/verify-email?token=${encodeURIComponent(token)}`);
+
+export const resendVerification = (email) =>
+  axiosClient.post("/users/resend-verification", { email });
+
+// ── Admin Secret Gate & Login ──
+export const verifyAdminAccessCode = (accessCode) =>
+  axiosClient.post("/users/admin/verify-access-code", { accessCode });
+
+export const adminLogin = ({ username, password, adminGateToken }) =>
+  axiosClient.post("/users/admin/login", { username, password, adminGateToken });
+
+export const verifyAdminSession = () =>
+  axiosClient.get("/users/admin/session");
+
+// ── User CRUD ──
+export const registerUser = ({
+  username,
+  email,
+  firstName,
+  lastName,
+  password,
+  role,
+  agencyProfile,
+}) => {
+  const payload = {
+    username,
+    email,
+    firstName,
+    lastName,
+    password,
+    role,
+  };
+  if (role === "AGENCY" && agencyProfile) {
+    payload.agencyProfile = agencyProfile;
+  }
+  return axiosClient.post("/users/register", payload);
+};
 
 export const getUserById = (id) => axiosClient.get(`/users/${id}`);
 
@@ -21,5 +62,16 @@ export const updateRole = (id, { role }) =>
 
 export const getAllUsers = () => axiosClient.get("/users");
 
-// Export list of roles for UI components
+// ── Agency Enterprise Profile ──
+export const getAgencyProfile = (userId) =>
+  axiosClient.get(`/users/${userId}/agency-profile`);
+
+export const updateAgencyProfile = (userId, data) =>
+  axiosClient.put(`/users/${userId}/agency-profile`, data);
+
+export const updateAgencyVerification = (userId, { status, notes }) =>
+  axiosClient.put(`/users/${userId}/agency-profile/verification`, { status, notes });
+
+// Export list of roles & statuses for UI components
 export const ROLES = ["USER", "AGENCY"];
+export const AGENCY_VERIFICATION_STATUSES = ["PENDING", "VERIFIED", "SUSPENDED"];

@@ -30,6 +30,7 @@ public class AdminInitializer implements CommandLineRunner {
                     .lastName("User")
                     .role(Role.ADMIN)
                     .password(passwordEncoder.encode(rawPassword))
+                    .emailVerified(true)
                     .build();
             userRepository.save(admin);
         }

@@ -1,31 +1,52 @@
 
 package com.agri.user.service;
 
+import com.agri.user.dto.AgencyProfileDTO;
 import com.agri.user.dto.LoginRequest;
 import com.agri.user.dto.RoleUpdateRequest;
 import com.agri.user.dto.UserDTO;
+import com.agri.user.entity.AgencyProfile;
+import com.agri.user.entity.AgencyVerificationStatus;
+import com.agri.user.entity.EmailVerificationToken;
 import com.agri.user.entity.Role;
 import com.agri.user.entity.User;
+import com.agri.user.repository.AgencyProfileRepository;
 import com.agri.user.repository.UserRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class UserService {
 
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+    private final AgencyProfileRepository agencyProfileRepository;
+    private final AgencyProfileService agencyProfileService;
 
     public UserService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       EmailService emailService,
+                       AgencyProfileRepository agencyProfileRepository,
+                       AgencyProfileService agencyProfileService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
+        this.agencyProfileRepository = agencyProfileRepository;
+        this.agencyProfileService = agencyProfileService;
     }
 
     // ─── AUTHENTICATE / LOGIN ─────────────────────────────────────────────
@@ -46,15 +67,42 @@ public class UserService {
                     "Email ou mot de passe incorrect");
         }
 
+        if (!user.isEmailVerified()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Veuillez vérifier votre adresse email avant de vous connecter.");
+        }
+
         return mapToDTO(user);
     }
 
     // ─── READ ─────────────────────────────────────────────────────────────
 
     public List<UserDTO> getAllUsers() {
-        return userRepository.findAll()
-                .stream()
-                .map(this::mapToDTO)
+        List<User> users = userRepository.findAll();
+        List<Long> agencyIds = users.stream()
+                .filter(u -> u.getRole() == Role.AGENCY)
+                .map(User::getId)
+                .collect(Collectors.toList());
+
+        Map<Long, AgencyVerificationStatus> agencyStatuses = agencyIds.isEmpty()
+                ? Map.of()
+                : agencyProfileRepository.findByUserIdIn(agencyIds).stream()
+                        .collect(Collectors.toMap(
+                                p -> p.getUser().getId(),
+                                p -> p.getVerificationStatus() != null
+                                        ? p.getVerificationStatus()
+                                        : AgencyVerificationStatus.PENDING,
+                                (a, b) -> a
+                        ));
+
+        return users.stream()
+                .map(user -> mapToDTO(
+                        user,
+                        user.getRole() == Role.AGENCY
+                                ? agencyStatuses.getOrDefault(user.getId(), AgencyVerificationStatus.PENDING)
+                                : null
+                ))
                 .collect(Collectors.toList());
     }
 
@@ -64,6 +112,7 @@ public class UserService {
 
     // ─── CREATE ───────────────────────────────────────────────────────────
 
+    @Transactional(rollbackFor = Exception.class)
     public UserDTO createUser(UserDTO userDTO) {
 
         if (userDTO.getPassword() == null
@@ -104,9 +153,27 @@ public class UserService {
                 .lastName(userDTO.getLastName())
                 .role(roleToAssign)
                 .password(passwordEncoder.encode(userDTO.getPassword()))
+                .emailVerified(false)
                 .build();
 
-        return mapToDTO(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+
+        AgencyProfileDTO createdAgencyProfile = null;
+        if (savedUser.getRole() == Role.AGENCY) {
+            createdAgencyProfile = agencyProfileService.createInitialAgencyProfile(
+                    savedUser, userDTO.getAgencyProfile());
+        }
+
+        EmailVerificationToken verificationToken = EmailVerificationToken.create(savedUser, 24);
+        emailService.saveToken(verificationToken);
+
+        // Ne pas masquer les erreurs SMTP : en cas d'échec, @Transactional annule la création
+        // et l'erreur explicite remonte au client.
+        emailService.sendVerificationEmail(savedUser, verificationToken.getToken());
+
+        UserDTO result = mapToDTO(savedUser, createdAgencyProfile != null ? AgencyVerificationStatus.PENDING : null);
+        result.setAgencyProfile(createdAgencyProfile);
+        return result;
     }
 
     // ─── UPDATE ───────────────────────────────────────────────────────────
@@ -157,15 +224,25 @@ public class UserService {
 
     // ─── ROLE UPDATE ──────────────────────────────────────────────────────
 
+    @Transactional
     public UserDTO updateRole(Long id, RoleUpdateRequest request) {
         User user = findOrThrow(id);
         user.setRole(request.getRole());
 
-        return mapToDTO(userRepository.save(user));
+        User saved = userRepository.save(user);
+        if (saved.getRole() == Role.AGENCY && agencyProfileRepository.findByUserId(saved.getId()).isEmpty()) {
+            agencyProfileRepository.save(AgencyProfile.builder()
+                    .user(saved)
+                    .verificationStatus(AgencyVerificationStatus.PENDING)
+                    .build());
+        }
+
+        return mapToDTO(saved);
     }
 
     // ─── DELETE ───────────────────────────────────────────────────────────
 
+    @Transactional
     public void deleteUser(Long id) {
         if (!userRepository.existsById(id)) {
             throw new ResponseStatusException(
@@ -173,10 +250,22 @@ public class UserService {
                     "User not found with id: " + id);
         }
 
+        agencyProfileRepository.findByUserId(id).ifPresent(agencyProfileRepository::delete);
         userRepository.deleteById(id);
     }
 
     // ─── HELPERS ──────────────────────────────────────────────────────────
+
+    public User save(User user) {
+        return userRepository.save(user);
+    }
+
+    public Optional<User> findByEmail(String email) {
+        if (email == null) {
+            return Optional.empty();
+        }
+        return userRepository.findByEmailIgnoreCase(email.trim());
+    }
 
     private User findOrThrow(Long id) {
         return userRepository.findById(id)
@@ -186,6 +275,16 @@ public class UserService {
     }
 
     public UserDTO mapToDTO(User user) {
+        AgencyVerificationStatus agencyStatus = null;
+        if (user.getRole() == Role.AGENCY && user.getId() != null) {
+            agencyStatus = agencyProfileRepository.findByUserId(user.getId())
+                    .map(AgencyProfile::getVerificationStatus)
+                    .orElse(AgencyVerificationStatus.PENDING);
+        }
+        return mapToDTO(user, agencyStatus);
+    }
+
+    private UserDTO mapToDTO(User user, AgencyVerificationStatus agencyStatus) {
         return UserDTO.builder()
                 .id(user.getId())
                 .username(user.getUsername())
@@ -193,6 +292,8 @@ public class UserService {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .role(user.getRole())
+                .emailVerified(user.isEmailVerified())
+                .agencyVerificationStatus(agencyStatus)
                 .build();
     }
 }

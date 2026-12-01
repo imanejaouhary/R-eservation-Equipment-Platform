@@ -8,13 +8,24 @@ import {
   CheckCircle2,
   RefreshCw,
   Search,
-  Tractor,
-  LogOut,
-  User,
   Loader2,
+  Clock,
+  LayoutDashboard,
+  Building2,
 } from 'lucide-react';
-import { getAllUsers, updateRole, deleteUser, ROLES } from '../api/userApi';
+import Layout from '../components/Layout';
+import {
+  getAllUsers,
+  verifyAdminSession,
+  updateRole,
+  deleteUser,
+  getAgencyProfile,
+  updateAgencyVerification,
+  ROLES,
+  AGENCY_VERIFICATION_STATUSES,
+} from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
+import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes';
 
 export default function AdminUsersPage() {
   const { currentUser, logout } = useAuth();
@@ -28,9 +39,15 @@ export default function AdminUsersPage() {
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [verifiedFilter, setVerifiedFilter] = useState('ALL');
 
   const [roleChangeTarget, setRoleChangeTarget] = useState(null); // { user, newRole }
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [agencyInspectTarget, setAgencyInspectTarget] = useState(null);
+  const [agencyProfileData, setAgencyProfileData] = useState(null);
+  const [agencyLoading, setAgencyLoading] = useState(false);
+  const [agencyStatusInput, setAgencyStatusInput] = useState('PENDING');
+  const [agencyNotesInput, setAgencyNotesInput] = useState('');
 
   const showToast = (type, message) => {
     setToast({ type, message });
@@ -46,10 +63,21 @@ export default function AdminUsersPage() {
     setLoading(true);
     setError('');
     try {
+      await verifyAdminSession();
       const res = await getAllUsers();
       const data = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
       setUsers(data);
     } catch (err) {
+      const status = err.response?.status;
+      if (status === 401) {
+        logout();
+        navigate('/admin', { replace: true });
+        return;
+      }
+      if (status === 403) {
+        navigate(getDashboardPathForRole(normalizeRole(currentUser?.role)), { replace: true });
+        return;
+      }
       setError(err.response?.data?.message || 'Unable to load users.');
     } finally {
       setLoading(false);
@@ -64,6 +92,9 @@ export default function AdminUsersPage() {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
       if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+      const isVerified = u.emailVerified === true || u.verified === true;
+      if (verifiedFilter === 'VERIFIED' && !isVerified) return false;
+      if (verifiedFilter === 'PENDING' && isVerified) return false;
       if (!q) return true;
       const fullName = `${u.firstName || ''} ${u.lastName || ''}`.toLowerCase();
       return (
@@ -72,7 +103,7 @@ export default function AdminUsersPage() {
         (u.email || '').toLowerCase().includes(q)
       );
     });
-  }, [users, search, roleFilter]);
+  }, [users, search, roleFilter, verifiedFilter]);
 
   const confirmRoleChange = async () => {
     if (!roleChangeTarget) return;
@@ -109,9 +140,50 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
+  const openAgencyInspect = async (user) => {
+    setAgencyInspectTarget(user);
+    setAgencyProfileData(null);
+    setAgencyLoading(true);
+    try {
+      const res = await getAgencyProfile(user.id);
+      const data = res?.data ?? res;
+      setAgencyProfileData(data);
+      setAgencyStatusInput(data?.verificationStatus || 'PENDING');
+      setAgencyNotesInput(data?.verificationNotes || '');
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Unable to load agency profile.');
+      setAgencyInspectTarget(null);
+    } finally {
+      setAgencyLoading(false);
+    }
+  };
+
+  const saveAgencyVerification = async () => {
+    if (!agencyInspectTarget) return;
+    setBusyId(agencyInspectTarget.id);
+    try {
+      const res = await updateAgencyVerification(agencyInspectTarget.id, {
+        status: agencyStatusInput,
+        notes: agencyNotesInput,
+      });
+      const updated = res?.data ?? res;
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === agencyInspectTarget.id
+            ? { ...u, agencyVerificationStatus: updated?.verificationStatus || agencyStatusInput }
+            : u
+        )
+      );
+      showToast(
+        'success',
+        `Agency verification updated to ${updated?.verificationStatus || agencyStatusInput} for @${agencyInspectTarget.username}.`
+      );
+      setAgencyInspectTarget(null);
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to update agency verification.');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const roleBadgeClass = (role) => {
@@ -131,67 +203,44 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] font-sans text-gray-900">
-      {/* Header */}
-      <header className="w-full max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/profile" className="flex items-center gap-2.5 hover:opacity-85 transition-opacity">
-          <div className="w-9 h-9 bg-[#1B6A2E] rounded-xl flex items-center justify-center shadow-xs">
-            <Tractor className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-display text-[#1B6A2E] font-extrabold text-lg">AgriLoc</span>
-        </Link>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-medium text-gray-500 hidden sm:inline">
-            Signed in as <strong className="text-gray-800">Administrator</strong>
-          </span>
-          <Link
-            to="/profile"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            <User className="w-3.5 h-3.5 text-[#1B6A2E]" />
-            My profile
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign out
-          </button>
-        </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto px-6 pb-10 space-y-6">
-        {/* Hero Banner */}
-        <section className="bg-[#1B6A2E] rounded-[20px] p-6 sm:p-8 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold uppercase tracking-wide mb-2">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>AgriLoc Administration</span>
+    <Layout>
+      <div className="font-sans text-gray-900 py-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+          {/* Hero Banner */}
+          <section className="bg-[#1B6A2E] rounded-[20px] p-6 sm:p-8 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold uppercase tracking-wide mb-2">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>AgriLoc Administration</span>
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight">Users Management</h1>
+              <p className="text-sm text-white/80 mt-1">
+                View registered accounts, verification status, assign roles (USER, AGENCY, ADMIN), or remove users.
+              </p>
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Users Management</h1>
-            <p className="text-sm text-white/80 mt-1">
-              View registered accounts, assign roles (USER, AGENCY, ADMIN), or remove users.
-            </p>
-          </div>
 
-          <div className="flex items-center gap-3 self-start sm:self-center">
-            <span className="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold text-white">
-              {users.length} {users.length === 1 ? 'user' : 'users'}
-            </span>
-            <button
-              type="button"
-              onClick={fetchUsers}
-              disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#1B6A2E] hover:bg-green-50 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
-          </div>
-        </section>
+            <div className="flex flex-wrap items-center gap-3 self-start sm:self-center">
+              <span className="px-3 py-1.5 rounded-full bg-white/15 text-xs font-bold text-white">
+                {users.length} {users.length === 1 ? 'user' : 'users'}
+              </span>
+              <Link
+                to="/admin/dashboard"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] text-xs font-bold transition-colors"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                Admin Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={fetchUsers}
+                disabled={loading}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#1B6A2E] hover:bg-green-50 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </section>
 
         {/* Toast Notification */}
         {toast && (
@@ -267,6 +316,18 @@ export default function AdminUsersPage() {
                   </option>
                 ))}
               </select>
+
+              <select
+                value={verifiedFilter}
+                onChange={(e) => setVerifiedFilter(e.target.value)}
+                aria-label="Filter by email verification"
+                style={{ colorScheme: 'light' }}
+                className="px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 cursor-pointer"
+              >
+                <option value="ALL">All statuses</option>
+                <option value="VERIFIED">Verified</option>
+                <option value="PENDING">Pending verification</option>
+              </select>
             </div>
           </div>
 
@@ -288,6 +349,7 @@ export default function AdminUsersPage() {
                     <th className="py-3.5 px-5">User</th>
                     <th className="py-3.5 px-5">Username</th>
                     <th className="py-3.5 px-5">Email</th>
+                    <th className="py-3.5 px-5">Status</th>
                     <th className="py-3.5 px-5">Role</th>
                     <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
@@ -295,6 +357,7 @@ export default function AdminUsersPage() {
                 <tbody className="divide-y divide-gray-100 text-sm">
                   {filteredUsers.map((user) => {
                     const isSelf = user.id === currentUser?.id;
+                    const isVerified = user.emailVerified === true || user.verified === true;
                     const fullName =
                       [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username;
                     return (
@@ -321,17 +384,47 @@ export default function AdminUsersPage() {
                           @{user.username}
                         </td>
                         <td className="py-4 px-5 text-gray-600 whitespace-nowrap">{user.email}</td>
+                        <td className="py-4 px-5 whitespace-nowrap">
+                          {isVerified ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EDF7F0] text-[#1B6A2E]">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Verified
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                              <Clock className="w-3.5 h-3.5" />
+                              Pending
+                            </span>
+                          )}
+                        </td>
                         <td className="py-4 px-5">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${roleBadgeClass(
-                              user.role
-                            )}`}
-                          >
-                            {user.role}
-                          </span>
+                          <div className="flex flex-col gap-1 items-start">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${roleBadgeClass(
+                                user.role
+                              )}`}
+                            >
+                              {user.role}
+                            </span>
+                            {user.role === 'AGENCY' && user.agencyVerificationStatus && (
+                              <span className="text-[11px] font-semibold text-gray-600">
+                                Pro: {user.agencyVerificationStatus}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-4 px-5 text-right">
                           <div className="inline-flex items-center justify-end gap-2">
+                            {user.role === 'AGENCY' && (
+                              <button
+                                type="button"
+                                onClick={() => openAgencyInspect(user)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#1B6A2E] bg-[#EDF7F0] hover:bg-emerald-100 border border-green-200 transition-colors cursor-pointer"
+                              >
+                                <Building2 className="w-3.5 h-3.5" />
+                                <span>Verify</span>
+                              </button>
+                            )}
                             <select
                               value={user.role}
                               disabled={busyId === user.id || isSelf}
@@ -381,7 +474,8 @@ export default function AdminUsersPage() {
             </div>
           )}
         </div>
-      </main>
+        </div>
+      </div>
 
       {/* Role Change Confirmation Modal */}
       {roleChangeTarget && (
@@ -454,6 +548,109 @@ export default function AdminUsersPage() {
           </div>
         </div>
       )}
-    </div>
+      {/* Agency Professional Verification Modal */}
+      {agencyInspectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-gray-900">
+                Agency verification · @{agencyInspectTarget.username}
+              </h3>
+            </div>
+
+            {agencyLoading ? (
+              <div className="py-8 text-center text-sm text-gray-500">Loading agency dossier...</div>
+            ) : (
+              <div className="space-y-3 text-xs text-gray-700">
+                <div className="grid grid-cols-2 gap-2 bg-[#F7F5EF] p-3.5 rounded-xl border border-gray-200">
+                  <div>
+                    <span className="text-gray-500 block">Company name</span>
+                    <strong className="text-gray-900">{agencyProfileData?.companyName || '—'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-gray-500 block">City / Region</span>
+                    <strong className="text-gray-900">
+                      {[agencyProfileData?.city, agencyProfileData?.region].filter(Boolean).join(', ') || '—'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-gray-500 block">ICE</span>
+                    <strong className="text-gray-900">{agencyProfileData?.ice || '—'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-gray-500 block">IF / RC</span>
+                    <strong className="text-gray-900">
+                      {[agencyProfileData?.taxId, agencyProfileData?.tradeRegister].filter(Boolean).join(' · ') || '—'}
+                    </strong>
+                  </div>
+                </div>
+
+                {Array.isArray(agencyProfileData?.documents) && agencyProfileData.documents.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="font-semibold text-gray-800 block">Supporting documents</span>
+                    <ul className="space-y-1">
+                      {agencyProfileData.documents.map((d, i) => (
+                        <li key={i} className="flex items-center justify-between bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
+                          <span>[{d.documentType}] {d.title}</span>
+                          {d.fileUrl && (
+                            <a href={d.fileUrl} target="_blank" rel="noreferrer" className="text-[#1B6A2E] font-semibold hover:underline">
+                              Open
+                            </a>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block font-semibold text-gray-800 mb-1">Verification status</label>
+                  <select
+                    value={agencyStatusInput}
+                    onChange={(e) => setAgencyStatusInput(e.target.value)}
+                    style={{ colorScheme: 'light' }}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-800"
+                  >
+                    {AGENCY_VERIFICATION_STATUSES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-gray-800 mb-1">Admin notes</label>
+                  <textarea
+                    rows={2}
+                    value={agencyNotesInput}
+                    onChange={(e) => setAgencyNotesInput(e.target.value)}
+                    placeholder="Verification notes or suspension reason..."
+                    className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs text-gray-900"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAgencyInspectTarget(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={agencyLoading || busyId === agencyInspectTarget.id}
+                onClick={saveAgencyVerification}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#1B6A2E] hover:bg-[#15572F] disabled:opacity-50 cursor-pointer"
+              >
+                {busyId === agencyInspectTarget.id && <Loader2 className="w-4 h-4 animate-spin" />}
+                Save status
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Layout>
   );
 }

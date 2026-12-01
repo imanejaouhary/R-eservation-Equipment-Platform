@@ -1,17 +1,47 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Plus, Menu, X, Sun, Moon, LogOut, ShieldCheck } from 'lucide-react'
+import { Bell, Plus, Menu, X, Sun, Moon, LogOut, ShieldCheck, LayoutDashboard } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
+import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes'
 
 export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
-  const { currentUser, logout } = useAuth()
-  const canManageEquipments = currentUser?.role === 'AGENCY' || currentUser?.role === 'ADMIN'
-  const isAdmin = currentUser?.role === 'ADMIN'
+  const { currentUser, isAuthenticated, logout } = useAuth()
+  const role = isAuthenticated ? normalizeRole(currentUser.role) : null
+  const canManageEquipments = role === 'AGENCY' || role === 'ADMIN'
+  const isAdmin = role === 'ADMIN'
+  const dashboardPath = isAuthenticated ? getDashboardPathForRole(role) : '/login'
+
+  const navItems = useMemo(() => {
+    if (!isAuthenticated) {
+      return []
+    }
+    if (role === 'ADMIN') {
+      return [
+        { type: 'link', to: '/admin/dashboard', label: 'Admin Dashboard' },
+        { type: 'link', to: '/admin/users', label: 'Users' },
+        { type: 'link', to: '/equipments/manage', label: 'Equipments' },
+        { type: 'link', to: '/explore', label: 'Explore' },
+      ]
+    }
+    if (role === 'AGENCY') {
+      return [
+        { type: 'link', to: '/agency/dashboard', label: 'Dashboard' },
+        { type: 'link', to: '/equipments/manage', label: 'My equipments' },
+        { type: 'link', to: '/explore', label: 'Explore' },
+      ]
+    }
+    return [
+      { type: 'link', to: '/dashboard', label: 'Dashboard' },
+      { type: 'link', to: '/explore', label: 'Explore' },
+      { type: 'link', to: '/my-reservations', label: 'My bookings' },
+      { type: 'link', to: '/my-payments', label: 'My payments' },
+    ]
+  }, [isAuthenticated, role])
 
   const handleLogout = () => {
     logout()
@@ -31,7 +61,7 @@ export default function Layout({ children }) {
       <header className="bg-white/95 backdrop-blur-md border-b border-gray-200/80 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link to="/" className="flex items-center shrink-0 group">
+          <Link to={dashboardPath} className="flex items-center shrink-0 group">
             <img
               src="/agriloc-logo.png"
               alt="AgriLoc"
@@ -42,48 +72,29 @@ export default function Layout({ children }) {
 
           {/* Center Nav */}
           <nav className="hidden md:flex items-center gap-1 text-sm font-medium">
-            <Link
-              to="/"
-              className={`px-3.5 py-1.5 rounded-lg transition-colors ${
-                isActive('/')
-                  ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
-              }`}
-            >
-              Explore
-            </Link>
-            <a
-              href="#how-it-works"
-              className="px-3.5 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100/70 transition-colors"
-            >
-              How it works
-            </a>
-            <a
-              href="#for-owners"
-              className="px-3.5 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100/70 transition-colors"
-            >
-              For owners
-            </a>
-            <Link
-              to="/my-reservations"
-              className={`px-3.5 py-1.5 rounded-lg transition-colors ${
-                isActive('/my-reservations')
-                  ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
-              }`}
-            >
-              My bookings
-            </Link>
-            <Link
-              to="/my-payments"
-              className={`px-3.5 py-1.5 rounded-lg transition-colors ${
-                isActive('/my-payments')
-                  ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
-              }`}
-            >
-              My payments
-            </Link>
+            {navItems.map((item) =>
+              item.type === 'link' ? (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`px-3.5 py-1.5 rounded-lg transition-colors ${
+                    isActive(item.to)
+                      ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="px-3.5 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100/70 transition-colors"
+                >
+                  {item.label}
+                </a>
+              )
+            )}
           </nav>
 
           {/* Right Actions */}
@@ -118,15 +129,13 @@ export default function Layout({ children }) {
 
             {currentUser ? (
               <div className="flex items-center gap-2">
-                {isAdmin && (
-                  <Link
-                    to="/admin/users"
-                    className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#EDF7F0] text-[#1B6B3A] hover:bg-emerald-100 transition-colors"
-                  >
-                    <ShieldCheck size={14} />
-                    Dashboard
-                  </Link>
-                )}
+                <Link
+                  to={dashboardPath}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#EDF7F0] text-[#1B6B3A] hover:bg-emerald-100 transition-colors"
+                >
+                  {isAdmin ? <ShieldCheck size={14} /> : <LayoutDashboard size={14} />}
+                  Dashboard
+                </Link>
                 <Link
                   to="/profile"
                   title="My profile"
@@ -179,30 +188,49 @@ export default function Layout({ children }) {
         {/* Mobile menu */}
         {mobileOpen && (
           <div className="md:hidden border-t border-gray-100 bg-white px-4 py-3 flex flex-col gap-1 text-sm font-medium">
-            <Link
-              to="/"
-              onClick={() => setMobileOpen(false)}
-              className={`px-3 py-2 rounded-lg ${isActive('/') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
-            >
-              Explore
-            </Link>
-            <a href="#how-it-works" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-gray-700">
-              How it works
-            </a>
-            <Link
-              to="/my-reservations"
-              onClick={() => setMobileOpen(false)}
-              className={`px-3 py-2 rounded-lg ${isActive('/my-reservations') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
-            >
-              My bookings
-            </Link>
-            <Link
-              to="/my-payments"
-              onClick={() => setMobileOpen(false)}
-              className={`px-3 py-2 rounded-lg ${isActive('/my-payments') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'}`}
-            >
-              My payments
-            </Link>
+            {navItems.map((item) =>
+              item.type === 'link' ? (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  className={`px-3 py-2 rounded-lg ${
+                    isActive(item.to) ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="px-3 py-2 rounded-lg text-gray-700"
+                >
+                  {item.label}
+                </a>
+              )
+            )}
+            {canManageEquipments && (
+              <Link
+                to="/agency/equipments/new"
+                onClick={() => setMobileOpen(false)}
+                className="px-3 py-2 rounded-lg text-[#1B6B3A] font-semibold"
+              >
+                + Add equipment
+              </Link>
+            )}
+            {currentUser && (
+              <Link
+                to="/profile"
+                onClick={() => setMobileOpen(false)}
+                className={`px-3 py-2 rounded-lg ${
+                  isActive('/profile') ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold' : 'text-gray-700'
+                }`}
+              >
+                My profile
+              </Link>
+            )}
           </div>
         )}
       </header>

@@ -1,8 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
+<<<<<<< HEAD
 import { Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { loginUser } from '../api/userApi';
+=======
+import { Mail, Lock, AlertCircle, Eye, EyeOff, Tractor } from 'lucide-react';
+import { loginUser, resendVerification } from '../api/userApi';
+>>>>>>> khadija
 import { useAuth } from '../context/AuthContext';
+import { getDashboardPathForRole } from '../utils/roleRoutes';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -10,8 +16,11 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState('');
 
-  const { currentUser, login } = useAuth();
+  const { currentUser, isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -21,31 +30,30 @@ export default function LoginPage() {
     setShowPassword(false);
   }, [location.key]);
 
-  if (currentUser) {
-    return (
-      <Navigate
-        to={currentUser.role === 'ADMIN' ? '/admin/users' : '/profile'}
-        replace
-      />
-    );
+  if (isAuthenticated) {
+    return <Navigate to={getDashboardPathForRole(currentUser.role)} replace />;
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setNeedsVerification(false);
+    setResendFeedback('');
     setLoading(true);
     try {
       const response = await loginUser({ username: email.trim(), password });
       const data = response?.data ?? response;
-      console.log('Login response:', data);
       login(data);
-      const normalizedRole = String(data?.role ?? '').replace('ROLE_', '').toUpperCase();
-      navigate(normalizedRole === 'ADMIN' ? '/admin/users' : '/profile', { replace: true });
+      const role = data?.user?.role ?? data?.role;
+      navigate(getDashboardPathForRole(role), { replace: true });
     } catch (err) {
       console.error('Login error:', err.response?.status, err.response?.data);
       if (err.response) {
         const backendMsg = err.response.data?.message;
         const status = err.response.status;
+        if (status === 403) {
+          setNeedsVerification(true);
+        }
         setError(
           backendMsg ||
             (status === 401 || status === 400
@@ -59,6 +67,24 @@ export default function LoginPage() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    const trimmed = email.trim();
+    if (!trimmed.includes('@')) {
+      setResendFeedback('Please enter your email address above to resend the verification link.');
+      return;
+    }
+    setResendLoading(true);
+    setResendFeedback('');
+    try {
+      const res = await resendVerification(trimmed);
+      setResendFeedback(res?.data?.message || 'Verification email sent.');
+    } catch (err) {
+      setResendFeedback(err?.response?.data?.message || 'Unable to resend verification email.');
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -100,9 +126,26 @@ export default function LoginPage() {
           <h2 className="font-display text-2xl font-extrabold text-gray-900 mb-2">Welcome back 👋</h2>
           <p className="text-gray-600 mb-4">Sign in to your account</p>
           {error && (
-            <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
+            <div className="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm space-y-2">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>{error}</span>
+              </div>
+              {needsVerification && (
+                <div className="pl-6">
+                  <button
+                    type="button"
+                    disabled={resendLoading}
+                    onClick={handleResend}
+                    className="text-xs font-semibold text-[#1B6A2E] hover:underline disabled:opacity-60"
+                  >
+                    {resendLoading ? 'Sending...' : 'Resend verification email'}
+                  </button>
+                  {resendFeedback && (
+                    <p className="mt-1 text-xs text-gray-700">{resendFeedback}</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
           <form

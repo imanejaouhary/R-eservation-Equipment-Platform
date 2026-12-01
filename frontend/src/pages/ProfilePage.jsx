@@ -13,15 +13,15 @@ import {
   Hash,
   Shield,
   Loader2,
+  LayoutDashboard,
+  Lock,
+  Building2,
 } from 'lucide-react';
+import Layout from '../components/Layout';
+import AgencyProfileSection from '../components/AgencyProfileSection';
 import { getUserById, updateUser } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
-
-const ROLE_LABELS = {
-  USER: 'Member',
-  AGENCY: 'Agency',
-  ADMIN: 'Administrator',
-};
+import { ROLE_LABELS, getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes';
 
 export default function ProfilePage() {
   const { currentUser, updateCurrentUser, logout } = useAuth();
@@ -31,6 +31,9 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(initialUser);
   const [firstName, setFirstName] = useState(initialUser?.firstName || '');
   const [lastName, setLastName] = useState(initialUser?.lastName || '');
+  const [username, setUsername] = useState(initialUser?.username || '');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -53,14 +56,14 @@ export default function ProfilePage() {
           setProfile(data);
           setFirstName(data.firstName || '');
           setLastName(data.lastName || '');
+          setUsername(data.username || '');
           updateCurrentUser(data);
         }
       })
       .catch((err) => {
         if (cancelled) return;
         setLoadError(
-          err.response?.data?.message ||
-            'Unable to load profile information.'
+          err.response?.data?.message || 'Unable to load profile information.'
         );
       })
       .finally(() => {
@@ -74,39 +77,59 @@ export default function ProfilePage() {
 
   const trimmedFirst = firstName.trim();
   const trimmedLast = lastName.trim();
+  const trimmedUsername = username.trim();
+  const hasPasswordChange = newPassword.length > 0 || confirmPassword.length > 0;
   const hasChanges =
     trimmedFirst !== (profile?.firstName || '').trim() ||
-    trimmedLast !== (profile?.lastName || '').trim();
+    trimmedLast !== (profile?.lastName || '').trim() ||
+    trimmedUsername !== (profile?.username || '').trim() ||
+    hasPasswordChange;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage('');
     setError('');
 
-    if (!trimmedFirst || !trimmedLast) {
-      setError('First name and last name cannot be empty.');
+    if (!trimmedFirst || !trimmedLast || !trimmedUsername) {
+      setError('First name, last name, and username cannot be empty.');
       return;
+    }
+
+    if (hasPasswordChange) {
+      if (newPassword.length < 6) {
+        setError('New password must be at least 6 characters.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setError('Password confirmation does not match.');
+        return;
+      }
     }
 
     setSaving(true);
     try {
-      const res = await updateUser(profile.id, {
-        username: profile.username,
+      const payload = {
+        username: trimmedUsername,
         email: profile.email,
         firstName: trimmedFirst,
         lastName: trimmedLast,
-      });
+      };
+      if (hasPasswordChange) {
+        payload.password = newPassword;
+      }
+
+      const res = await updateUser(profile.id, payload);
       const updated = res?.data ?? res;
       setProfile(updated);
       setFirstName(updated.firstName || trimmedFirst);
       setLastName(updated.lastName || trimmedLast);
+      setUsername(updated.username || trimmedUsername);
+      setNewPassword('');
+      setConfirmPassword('');
       updateCurrentUser(updated);
-      setMessage('Profile updated');
+      setMessage('Profile updated successfully.');
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          'Failed to update profile.'
-      );
+      setError(err.response?.data?.message || 'Failed to update profile.');
     } finally {
       setSaving(false);
     }
@@ -117,8 +140,10 @@ export default function ProfilePage() {
     navigate('/login', { replace: true });
   };
 
-  const role = profile?.role || 'USER';
+  const role = normalizeRole(profile?.role);
   const roleLabel = ROLE_LABELS[role] || role;
+  const dashboardPath = getDashboardPathForRole(role);
+  const isVerified = profile?.emailVerified === true || profile?.verified === true;
   const roleBadgeClass =
     role === 'ADMIN' || role === 'AGENCY'
       ? 'bg-[#E5A93C] text-gray-900'
@@ -141,28 +166,8 @@ export default function ProfilePage() {
     'w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-gray-900 caret-[#1B6A2E] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 transition-all';
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] font-sans text-gray-900">
-      {/* Header */}
-      <header className="w-full max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-        <Link
-          to="/profile"
-          className="flex items-center gap-2.5 hover:opacity-85 transition-opacity"
-        >
-          <div className="w-9 h-9 bg-[#1B6A2E] rounded-xl flex items-center justify-center shadow-xs">
-            <Tractor className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-display text-[#1B6A2E] font-extrabold text-lg">
-            AgriLoc
-          </span>
-        </Link>
-
-        <span className="text-xs font-medium text-gray-500">
-          Signed in as <strong className="text-gray-800">{roleLabel}</strong>
-        </span>
-      </header>
-
-      {/* Main Container */}
-      <main className="max-w-5xl mx-auto px-6 pb-10 space-y-6">
+    <Layout>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 font-sans text-gray-900">
         {loadError && (
           <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -178,7 +183,7 @@ export default function ProfilePage() {
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
-                MY AGRILOC SPACE
+                {role === 'AGENCY' ? 'AGRILOC ENTERPRISE PROFILE' : 'MY AGRILOC SPACE'}
               </p>
               <div className="flex flex-wrap items-center gap-2.5 mt-1">
                 {isMissingDetails ? (
@@ -208,12 +213,21 @@ export default function ProfilePage() {
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
-              to="/"
+              to={dashboardPath}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-white text-[#1B6A2E] hover:bg-green-50 transition-colors shadow-xs"
             >
-              <Tractor className="w-4 h-4" />
-              Browse equipment
+              <LayoutDashboard className="w-4 h-4" />
+              My dashboard
             </Link>
+            {role === 'AGENCY' && (
+              <Link
+                to="/equipments/manage"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
+              >
+                <Building2 className="w-4 h-4" />
+                Manage fleet
+              </Link>
+            )}
             {role === 'ADMIN' && (
               <Link
                 to="/admin/users"
@@ -221,6 +235,15 @@ export default function ProfilePage() {
               >
                 <Users className="w-4 h-4" />
                 Manage users
+              </Link>
+            )}
+            {role === 'USER' && (
+              <Link
+                to="/explore"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
+              >
+                <Tractor className="w-4 h-4" />
+                Browse equipment
               </Link>
             )}
             <button
@@ -234,11 +257,16 @@ export default function ProfilePage() {
           </div>
         </section>
 
+        {/* Profil professionnel complet pour le rôle AGENCY */}
+        {role === 'AGENCY' && profile?.id && (
+          <AgencyProfileSection userId={profile.id} accountProfile={profile} />
+        )}
+
         {/* 2-Column Content */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
           {/* Left: Account Information */}
           <div className="bg-white rounded-2xl border border-gray-200/90 p-6 shadow-2xs space-y-4">
-            <h2 className="text-xs font-semibold text-gray-800">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
               Account information
             </h2>
 
@@ -271,6 +299,12 @@ export default function ProfilePage() {
                     <p className="text-sm font-bold text-gray-900 truncate">
                       {profile?.email || '—'}
                     </p>
+                    {isVerified && (
+                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EDF7F0] text-[#1B6A2E]">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Verified
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -304,15 +338,13 @@ export default function ProfilePage() {
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h2 className="text-lg font-bold text-gray-900">
-                  Edit my information
+                  {role === 'AGENCY' ? 'Account representative details' : 'Edit my information'}
                 </h2>
                 <p className="text-sm text-gray-500">
-                  Update your first name and last name.
+                  Update your personal details or optionally change your password.
                 </p>
               </div>
-              {loading && (
-                <span className="text-xs text-gray-400">Syncing...</span>
-              )}
+              {loading && <span className="text-xs text-gray-400">Syncing...</span>}
             </div>
 
             {message && (
@@ -378,6 +410,73 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+              <div>
+                <label
+                  htmlFor="username"
+                  className="block text-xs font-semibold text-gray-800 mb-1.5"
+                >
+                  Username
+                </label>
+                <div className="relative">
+                  <AtSign className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="username"
+                    type="text"
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Username"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-gray-100">
+                <p className="text-xs font-semibold text-gray-700 mb-3">
+                  Change password (optional)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="newPassword"
+                      className="block text-xs font-semibold text-gray-800 mb-1.5"
+                    >
+                      New password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="newPassword"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Leave blank to keep current"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="confirmPassword"
+                      className="block text-xs font-semibold text-gray-800 mb-1.5"
+                    >
+                      Confirm new password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="confirmPassword"
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Repeat new password"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
@@ -395,7 +494,7 @@ export default function ProfilePage() {
             </form>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </Layout>
   );
 }

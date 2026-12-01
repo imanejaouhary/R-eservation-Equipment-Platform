@@ -1,7 +1,10 @@
 package com.agri.user.dto;
 
+import com.agri.user.entity.AgencyVerificationStatus;
 import com.agri.user.entity.Role;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -13,6 +16,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties(value = {"emailVerified", "verified", "agencyVerificationStatus"}, allowGetters = true, ignoreUnknown = true)
 public class UserDTO {
 
     private Long id;
@@ -39,4 +43,21 @@ public class UserDTO {
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
+
+    private Boolean emailVerified;
+
+    public boolean isEmailVerified() {
+        return Boolean.TRUE.equals(emailVerified);
+    }
+
+    @JsonProperty("verified")
+    public boolean isVerified() {
+        return isEmailVerified();
+    }
+
+    private AgencyVerificationStatus agencyVerificationStatus;
+
+    @Valid
+    private AgencyProfileDTO agencyProfile;
+
 }

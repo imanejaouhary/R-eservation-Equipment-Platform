@@ -2,16 +2,15 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { getDashboardPathForRole, normalizeRole } from "../utils/roleRoutes";
 
 /**
  * Wrap a route element with this component to require authentication.
  * If the user is not logged in, they are redirected to /login.
  */
 const ProtectedRoute = ({ children, adminOnly = false, allowedRoles = null }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, isAuthenticated } = useAuth();
   const location = useLocation();
-
-  console.log('currentUser:', currentUser);
 
   if (currentUser === undefined) {
     return (
@@ -21,20 +20,20 @@ const ProtectedRoute = ({ children, adminOnly = false, allowedRoles = null }) =>
     );
   }
 
-  if (!currentUser) {
-    // Not logged in – send to login page, preserve intended location
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!isAuthenticated) {
+    // Not logged in or unverified – redirect admin routes to /admin gate, others to /login
+    return <Navigate to={adminOnly ? "/admin" : "/login"} state={{ from: location }} replace />;
   }
 
-  const normalizedRole = String(currentUser?.role ?? '').replace('ROLE_', '').toUpperCase();
+  const normalizedRole = normalizeRole(currentUser?.role);
 
   if (adminOnly && normalizedRole !== "ADMIN") {
-    // Logged in but not admin – redirect to profile
-    return <Navigate to="/profile" replace />;
+    // Logged in but not admin – redirect to own role dashboard
+    return <Navigate to={getDashboardPathForRole(normalizedRole)} replace />;
   }
 
   if (Array.isArray(allowedRoles) && !allowedRoles.includes(normalizedRole)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={getDashboardPathForRole(normalizedRole)} replace />;
   }
 
   return children;
