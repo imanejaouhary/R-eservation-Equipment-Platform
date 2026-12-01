@@ -1,11 +1,6 @@
-<<<<<<< HEAD
+
 import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Building2, AlertCircle, CheckCircle2, Eye, EyeOff, Check, Circle, ShieldCheck } from 'lucide-react';
-import { registerUser } from '../api/userApi';
-=======
-import React, { useState, useEffect, useCallback, memo } from 'react';
-import { Link, Navigate } from 'react-router-dom';
 import {
   User,
   Mail,
@@ -17,14 +12,15 @@ import {
   Eye,
   EyeOff,
   Check,
+  Circle,
+  ShieldCheck,
 } from 'lucide-react';
 import { registerUser, resendVerification } from '../api/userApi';
->>>>>>> khadija
 import { useAuth } from '../context/AuthContext';
 import { getDashboardPathForRole } from '../utils/roleRoutes';
 import AgencyRegistrationSteps from '../components/AgencyRegistrationSteps';
 
-// Fine‑grained components for performance
+// Fine-grained components for performance
 const StrengthBar = memo(({ strength }) => (
   <div className="mt-2 flex items-center gap-4">
     <div className="flex-1 flex gap-1 h-1 rounded overflow-hidden">
@@ -104,17 +100,18 @@ export default function RegisterPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   }, []);
 
-  // ---- password strength (debounced) ----
+  // ---- password strength ----
   const passwordStrength = useCallback((pwd) => {
     let score = 0;
     if (pwd.length >= 8) score++;
     if (/[A-Z]/.test(pwd)) score++;
     if (/\d/.test(pwd)) score++;
     if (/[^A-Za-z0-9]/.test(pwd)) score++;
-    return score; // 0‑4
+    return score;
   }, []);
 
   const [strength, setStrength] = useState(0);
+
   useEffect(() => {
     const t = setTimeout(() => setStrength(passwordStrength(formData.password)), 150);
     return () => clearTimeout(t);
@@ -137,6 +134,7 @@ export default function RegisterPage() {
           }
         }
       }
+
       if (stepNum === 2) {
         if (
           agencyData.businessEmail.trim() &&
@@ -145,6 +143,7 @@ export default function RegisterPage() {
           return 'Please enter a valid professional email address.';
         }
       }
+
       return '';
     },
     [agencyData]
@@ -173,6 +172,7 @@ export default function RegisterPage() {
           setError(step1Err);
           return;
         }
+
         const step2Err = validateAgencyStep(2);
         if (step2Err) {
           setAgencyStep(2);
@@ -185,12 +185,14 @@ export default function RegisterPage() {
         setError('Passwords do not match.');
         return;
       }
+
       if (formData.password.length < 6) {
         setError('Password must be at least 6 characters.');
         return;
       }
 
       setLoading(true);
+
       try {
         const agencyPayload =
           formData.role === 'AGENCY'
@@ -224,6 +226,7 @@ export default function RegisterPage() {
           role: formData.role,
           agencyProfile: agencyPayload,
         });
+
         setEmailSent(formData.email.trim());
         setRegisteredRole(formData.role);
         setStep('emailSent');
@@ -243,9 +246,11 @@ export default function RegisterPage() {
 
   const handleResendVerification = useCallback(async () => {
     if (!emailSent) return;
+
     setResendLoading(true);
     setResendMessage('');
     setResendError('');
+
     try {
       const res = await resendVerification(emailSent);
       setResendMessage(res?.data?.message || 'Verification email resent successfully.');
@@ -268,7 +273,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-[100dvh] bg-[#F7F5EF] flex flex-col" style={{ minHeight: '100dvh' }}>
-      {/* Header – compact */}
+      {/* Header */}
       <header className="flex justify-between items-center px-4 py-2 h-14 max-w-7xl mx-auto w-full">
         <div className="flex-1">
           <Link to="/" className="inline-flex items-center shrink-0 group">
@@ -299,14 +304,17 @@ export default function RegisterPage() {
           >
             {isAgency ? 'AGENCY ONBOARDING' : 'SIGN UP'}
           </div>
+
           <h1 className="text-3xl font-display font-bold mb-2">
             {isAgency ? 'Register your agricultural agency' : 'Join the AgriLoc platform'}
           </h1>
+
           <p className="text-lg opacity-90 mb-4">
             {isAgency
               ? 'Create your enterprise profile, list your fleet, and manage farmer bookings professionally.'
               : 'Rent agricultural equipment from neighbors and trusted partners.'}
           </p>
+
           <div className="grid grid-cols-2 gap-2 mb-4">
             <div className="bg-[#1B6A2E] rounded-xl p-2 text-left">
               <p className="text-xl font-bold text-[#E5A93C]">3,200+</p>
@@ -317,6 +325,7 @@ export default function RegisterPage() {
               <p className="text-sm text-white">farmer rating</p>
             </div>
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="flex items-center">
               <Check className="w-4 h-4 text-[#E5A93C] mr-1" />
@@ -344,13 +353,16 @@ export default function RegisterPage() {
               <div className="w-12 h-12 rounded-2xl bg-[#EDF7F0] text-[#1B6A2E] flex items-center justify-center mb-4">
                 <Mail className="w-6 h-6" />
               </div>
+
               <h2 className="font-display text-xl font-extrabold text-gray-900 mb-2">
                 Check your email
               </h2>
+
               <p className="text-sm text-gray-600 mb-3">
                 We sent a verification link to <strong className="text-gray-900">{emailSent}</strong>.
                 Please check your inbox and verify your email address before signing in.
               </p>
+
               {registeredRole === 'AGENCY' && (
                 <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 text-left">
                   Your agency enterprise profile has been saved with status{' '}
@@ -358,18 +370,21 @@ export default function RegisterPage() {
                   while professional verification is reviewed separately by an administrator.
                 </p>
               )}
+
               {resendMessage && (
                 <div className="w-full mb-3 flex items-start gap-2 p-3 rounded-xl bg-[#f0fdf4] border border-green-200 text-[#15803d] text-xs text-left">
                   <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
                   <span>{resendMessage}</span>
                 </div>
               )}
+
               {resendError && (
                 <div className="w-full mb-3 flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs text-left">
                   <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                   <span>{resendError}</span>
                 </div>
               )}
+
               <button
                 type="button"
                 disabled={resendLoading}
@@ -378,6 +393,7 @@ export default function RegisterPage() {
               >
                 {resendLoading ? 'Sending...' : 'Resend verification email'}
               </button>
+
               <Link to="/login" className="mt-4 text-sm text-[#1B6A2E] hover:underline font-medium">
                 Back to sign in
               </Link>
@@ -387,22 +403,26 @@ export default function RegisterPage() {
               <h2 className="font-display text-xl font-extrabold text-gray-900 mb-4">
                 {isAgency ? 'Create your agency account' : 'Create your account'}
               </h2>
+
               {error && (
                 <div className="mb-3 flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
                   <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
+
               {success && (
                 <div className="mb-3 flex items-start gap-2 p-3 rounded-xl bg-[#f0fdf4] border border-green-200 text-[#15803d] text-sm">
                   <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
                   <span>{success}</span>
                 </div>
               )}
+
               <form onSubmit={handleSubmit} className="space-y-3" style={{ colorScheme: 'light' }}>
                 {/* Account type selector */}
                 <div>
                   <label className={labelClass}>Account type</label>
+
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -435,6 +455,7 @@ export default function RegisterPage() {
                         <p className="text-[10px] text-stone-500">I want to rent</p>
                       </div>
                     </button>
+
                     <button
                       type="button"
                       onClick={() => {
@@ -494,7 +515,7 @@ export default function RegisterPage() {
                   />
                 ) : (
                   <>
-                    {/* First / Last name – side by side */}
+                    {/* First / Last name */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>First name</label>
@@ -512,6 +533,7 @@ export default function RegisterPage() {
                           />
                         </div>
                       </div>
+
                       <div>
                         <label className={labelClass}>Last name</label>
                         <div className="relative">
@@ -530,7 +552,7 @@ export default function RegisterPage() {
                       </div>
                     </div>
 
-                    {/* Username + Email – side by side */}
+                    {/* Username + Email */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>Username</label>
@@ -548,6 +570,7 @@ export default function RegisterPage() {
                           />
                         </div>
                       </div>
+
                       <div>
                         <label className={labelClass}>Email address</label>
                         <div className="relative">
@@ -566,7 +589,7 @@ export default function RegisterPage() {
                       </div>
                     </div>
 
-                    {/* Password + Confirm – side by side */}
+                    {/* Password + Confirm */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>Password</label>
@@ -593,13 +616,16 @@ export default function RegisterPage() {
                             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
                         </div>
+
                         <StrengthBar strength={strength} />
+
                         {showCriteria && (
                           <p className="text-xs text-gray-600 mt-1">
                             8 chars min · 1 uppercase · 1 number
                           </p>
                         )}
                       </div>
+
                       <div>
                         <label className={labelClass}>Confirm password</label>
                         <div className="relative">
@@ -681,6 +707,7 @@ export default function RegisterPage() {
                       <span className="px-2 text-gray-500 text-sm">or</span>
                       <hr className="flex-1 border-gray-300" />
                     </div>
+
                     <button
                       type="button"
                       className="w-full h-10 flex items-center justify-center gap-2 border border-[#1B6A2E] text-[#1B6A2E] rounded-xl hover:bg-[#EDF7F0] transition-colors"
@@ -696,6 +723,7 @@ export default function RegisterPage() {
                   </>
                 )}
               </form>
+
               {/* Bottom link */}
               <p className="mt-3 text-center text-sm text-gray-700">
                 Already have an account?{' '}
