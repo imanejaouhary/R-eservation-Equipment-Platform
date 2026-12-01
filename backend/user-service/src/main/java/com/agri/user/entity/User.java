@@ -46,4 +46,14 @@ public class User {
     @NotBlank(message = "Password is required")
     @Column(nullable = false)
     private String password;
+
+    @Builder.Default
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean emailVerified = false;
+
+    @Transient
+    public boolean isVerified() {
+        return emailVerified;
+    }
+
 }

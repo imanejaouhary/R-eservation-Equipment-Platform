@@ -12,17 +12,24 @@ import AddEquipment from './pages/equipment/AddEquipment'
 import EditEquipment from './pages/equipment/EditEquipment'
 import { getEffectiveAgencyOwnerId } from './utils/devAgency'
 
+import VerifyEmailPage from './pages/VerifyEmailPage';
 import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
 
 
 
 
 
 import ProfilePage from './pages/ProfilePage';
+import RegisterPage from './pages/RegisterPage';
 import AdminUsersPage from './pages/AdminUsersPage';
+import UserDashboardPage from './pages/UserDashboardPage';
+import AgencyDashboardPage from './pages/AgencyDashboardPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminAccessPage from './pages/AdminAccessPage';
+import AdminLoginPage from './pages/AdminLoginPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
+import { getDashboardPathForRole } from './utils/roleRoutes';
 
 // ── Lightweight Route Connector Components for Equipment Module ──
 
@@ -94,15 +101,10 @@ class ErrorBoundary extends Component {
   }
 }
 
-function FallbackRedirect() {
-  const { currentUser } = useAuth()
-  if (currentUser) {
-    return (
-      <Navigate
-        to={currentUser.role === 'ADMIN' ? '/admin/users' : '/profile'}
-        replace
-      />
-    )
+function RootOrFallbackRedirect() {
+  const { currentUser, isAuthenticated } = useAuth()
+  if (isAuthenticated) {
+    return <Navigate to={getDashboardPathForRole(currentUser.role)} replace />
   }
   return <Navigate to="/login" replace />
 }
@@ -115,14 +117,55 @@ export default function App() {
       <BrowserRouter>
         <ErrorBoundary>
           <Routes>
-            {/* ── Public / Farmer Routes (Ziyad) ── */}
-            <Route path="/" element={<Home />} />
-            <Route path="/equipments/:id" element={<EquipmentDetail />} />
-            <Route path="/my-reservations" element={<MyReservations />} />
+            {/* ── Root & Public Auth Routes ── */}
+            <Route path="/" element={<RootOrFallbackRedirect />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
 
-            {/* ── Authenticated User / Admin Routes ── */}
+            {/* ── Authenticated Farmer / Catalog Routes ── */}
+            <Route
+              path="/explore"
+              element={
+                <ProtectedRoute>
+                  <Home />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/equipments/:id"
+              element={
+                <ProtectedRoute>
+                  <EquipmentDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-reservations"
+              element={
+                <ProtectedRoute>
+                  <MyReservations />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* ── Authenticated User / Agency / Admin Dashboards & Profile ── */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['USER', 'AGENCY', 'ADMIN']}>
+                  <UserDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/agency/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['AGENCY', 'ADMIN']}>
+                  <AgencyDashboardPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/profile"
               element={
@@ -131,14 +174,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute adminOnly>
-                  <Navigate to="/admin/users" replace />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/admin" element={<AdminAccessPage />} />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route
               path="/admin/users"
               element={
@@ -151,15 +188,36 @@ export default function App() {
               path="/admin/dashboard"
               element={
                 <ProtectedRoute adminOnly>
-                  <AdminUsersPage />
+                  <AdminDashboardPage />
                 </ProtectedRoute>
               }
             />
 
             {/* ── Payment Routes ── */}
-            <Route path="/checkout/:reservationId" element={<Checkout />} />
-            <Route path="/payments/:id" element={<PaymentReceipt />} />
-            <Route path="/my-payments" element={<MyPayments />} />
+            <Route
+              path="/checkout/:reservationId"
+              element={
+                <ProtectedRoute>
+                  <Checkout />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/payments/:id"
+              element={
+                <ProtectedRoute>
+                  <PaymentReceipt />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-payments"
+              element={
+                <ProtectedRoute>
+                  <MyPayments />
+                </ProtectedRoute>
+              }
+            />
 
             {/* ── Equipment Management Routes (AGENCY & ADMIN) ── */}
             <Route
@@ -196,7 +254,7 @@ export default function App() {
             />
 
             {/* ── 404 Catch-all ── */}
-            <Route path="*" element={<FallbackRedirect />} />
+            <Route path="*" element={<RootOrFallbackRedirect />} />
           </Routes>
         </ErrorBoundary>
       </BrowserRouter>

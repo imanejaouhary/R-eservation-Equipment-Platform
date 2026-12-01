@@ -4,10 +4,9 @@ FROM maven:3.9.8-eclipse-temurin-21 AS builder
 WORKDIR /app
 COPY pom.xml .
 COPY src ./src
-# Download dependencies (uses the wrapper if present, otherwise Maven defaults)
-RUN mvn -B dependency:go-offline
-# Package the application (skip tests for speed in Docker build)
-RUN mvn -B package -DskipTests
+# Package the application cleanly (skip tests for speed in Docker build; cache .m2 and enable retries)
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -Dmaven.artifact.threads=2 -Dmaven.wagon.http.retryHandler.count=5 clean package -DskipTests
 
 # ---------- Runtime stage ----------
 FROM eclipse-temurin:21-jre-alpine
