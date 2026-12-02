@@ -37,12 +37,19 @@ const EMPTY_SUMMARY = {
 
 export default function FleetSummaryWidget({
   ownerId = null,
+  compact = false,
+  preloadedSummary = null,
+  externalLoading = false,
+  externalError = null,
+  onRefresh = null,
   onNavigateFleet = null,
   onNavigateAdd = null,
   onNavigateEdit = null,
 }) {
   const navigate = useNavigate()
   const validOwnerId = parsePositiveSafeInteger(ownerId)
+  const isControlled =
+    preloadedSummary !== null || Boolean(externalLoading) || externalError !== null
 
   const [refreshTick, setRefreshTick] = useState(0)
   const [manualRefreshing, setManualRefreshing] = useState(false)
@@ -71,13 +78,17 @@ export default function FleetSummaryWidget({
   }
 
   const handleRefresh = () => {
+    if (isControlled) {
+      if (onRefresh) onRefresh()
+      return
+    }
     if (!validOwnerId) return
     setManualRefreshing(true)
     setRefreshTick((t) => t + 1)
   }
 
   useEffect(() => {
-    if (!validOwnerId) {
+    if (isControlled || !validOwnerId) {
       return undefined
     }
 
@@ -112,18 +123,30 @@ export default function FleetSummaryWidget({
         }
       })
 
-    return () => {
+
+  return () => {
       cancelled = true
     }
-  }, [validOwnerId, refreshTick])
+  }, [isControlled, validOwnerId, refreshTick])
 
-  const loading = Boolean(validOwnerId) && (manualRefreshing || state.resolvedForOwnerId !== validOwnerId)
-  const summary = state.resolvedForOwnerId === validOwnerId ? state.summary : EMPTY_SUMMARY
-  const error = state.resolvedForOwnerId === validOwnerId ? state.error : null
+  const loading = isControlled
+    ? Boolean(externalLoading)
+    : Boolean(validOwnerId) && (manualRefreshing || state.resolvedForOwnerId !== validOwnerId)
+  const summary = isControlled
+    ? (preloadedSummary ?? EMPTY_SUMMARY)
+    : state.resolvedForOwnerId === validOwnerId
+      ? state.summary
+      : EMPTY_SUMMARY
+  const error = isControlled
+    ? externalError
+    : state.resolvedForOwnerId === validOwnerId
+      ? state.error
+      : null
 
   // ── INVALID / MISSING OWNER GUARD ──
   if (!validOwnerId) {
-    return (
+
+  return (
       <section className="bg-white rounded-2xl border border-gray-200/90 p-6 shadow-2xs">
         <div className="flex items-start gap-3 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 rounded-xl p-4">
           <ShieldAlert size={18} className="shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
@@ -137,6 +160,203 @@ export default function FleetSummaryWidget({
           </div>
         </div>
       </section>
+    )
+  }
+
+  // ── COMPACT MODE (embedded inside DashboardSlot) ──
+  if (compact) {
+    if (loading) {
+      return (
+        <div className="flex flex-col items-center justify-center py-8">
+          <Loader2 size={24} className="animate-spin text-[#1B6B3A] dark:text-emerald-400" />
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-2">
+            Loading fleet insights…
+          </p>
+        </div>
+      )
+    }
+
+    if (error) {
+      return (
+        <div className="flex items-start gap-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/70 text-red-700 dark:text-red-300 rounded-xl p-4 text-xs">
+          <AlertCircle size={18} className="shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <div className="font-bold text-sm">Failed to load fleet insights</div>
+            <p className="mt-0.5">{error}</p>
+          </div>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="font-semibold underline hover:text-red-900 dark:hover:text-red-100 cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )
+    }
+
+    if (summary.total === 0) {
+      return (
+        <div className="text-center py-6 px-4 bg-[#F6F7F2] rounded-xl border border-dashed border-gray-200">
+          <div className="w-10 h-10 rounded-xl bg-[#EDF7F0] text-[#1B6B3A] dark:text-emerald-400 flex items-center justify-center mx-auto mb-2.5">
+            <Tractor size={20} />
+          </div>
+          <h3 className="font-display font-bold text-sm text-gray-900">
+            No equipment registered yet
+          </h3>
+          <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1 mb-4">
+            Add your first agricultural machine to track operational status and availability.
+          </p>
+          <button
+            type="button"
+            onClick={goToAdd}
+            className="inline-flex items-center gap-1.5 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors shadow-xs cursor-pointer"
+          >
+            <Plus size={14} />
+            <span>Add first machine</span>
+          </button>
+        </div>
+      )
+    }
+
+    const operationalPercentage =
+      summary.total > 0 ? Math.round((summary.operationalCount / summary.total) * 100) : 0
+
+    const statusDistribution = [
+      {
+        label: 'Operational',
+        count: summary.operationalCount,
+        barColor: 'bg-emerald-600',
+        textColor: 'text-emerald-700 dark:text-emerald-400',
+      },
+      {
+        label: 'Maintenance',
+        count: summary.maintenanceCount,
+        barColor: 'bg-amber-500',
+        textColor: 'text-amber-700 dark:text-amber-400',
+      },
+      {
+        label: 'Out of Service',
+        count: summary.outOfServiceCount,
+        barColor: 'bg-red-500',
+        textColor: 'text-red-700 dark:text-red-400',
+      },
+    ]
+
+    return (
+      <div className="space-y-4">
+        {/* Technical condition summary */}
+        <div className="rounded-xl border border-gray-200/90 dark:border-gray-700 bg-[#F6F7F2] dark:bg-[#19261E] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">
+              Operational status
+            </span>
+            <span className="font-display font-extrabold text-sm text-emerald-700 dark:text-emerald-400">
+              {operationalPercentage}% operational
+            </span>
+          </div>
+
+          {/* Horizontal status distribution bar */}
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+            {statusDistribution.map(({ label, count, barColor }) => (
+              <div
+                key={label}
+                className={`${barColor} transition-all duration-300`}
+                style={{
+                  width: `${summary.total ? (count / summary.total) * 100 : 0}%`,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Compact legend with counts */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+            {statusDistribution.map(({ label, count, barColor, textColor }) => (
+              <div key={label} className="inline-flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${barColor} shrink-0`} />
+                <span className="text-gray-600 dark:text-gray-300">{label}:</span>
+                <span className={`font-bold ${textColor}`}>{count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+{/* Equipment Requiring Intervention */}
+        <div className="rounded-xl border border-gray-200/90 bg-[#F6F7F2] p-3.5">
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center gap-1.5">
+              <AlertTriangle size={14} className="text-amber-600 dark:text-amber-400" />
+              <span className="font-display font-bold text-xs text-gray-900">
+                Needs Attention
+              </span>
+            </div>
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-gray-200/90 text-gray-700">
+              {summary.needsAttentionTotal} machine{summary.needsAttentionTotal === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          {summary.needsAttentionItems.length === 0 ? (
+            <div className="rounded-lg bg-white border border-gray-200/80 px-3 py-2.5 flex items-center gap-2 text-xs text-gray-700">
+              <CheckCircle2 size={15} className="text-[#1B6B3A] dark:text-emerald-400 shrink-0" />
+              <span>All machines are operational.</span>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {summary.needsAttentionItems.map((eq) => {
+                const isOut = eq.status === 'OUT_OF_SERVICE'
+                return (
+                  <div
+                    key={eq.id}
+                    className="bg-white rounded-lg border border-gray-200/90 p-2.5 flex items-center justify-between gap-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={getEquipmentImage(eq)}
+                        alt={eq.name}
+                        loading="lazy"
+                        className="w-9 h-9 rounded-md object-cover bg-gray-100 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-gray-900 truncate">
+                          {eq.name}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                          <span
+                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              isOut
+                                ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
+                                : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                            }`}
+                          >
+                            {eq.status}
+                          </span>
+                          {eq.location && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                              <MapPin size={10} className="shrink-0" />
+                              <span className="truncate">{eq.location}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => goToEdit(eq.id)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6B3A] dark:text-emerald-400 hover:bg-[#EDF7F0] px-2 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                    >
+                      <Edit size={12} />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+      </div>
     )
   }
 
@@ -345,7 +565,8 @@ export default function FleetSummaryWidget({
                 <div className="space-y-3">
                   {summary.categoryBreakdown.map((item) => {
                     const label = CATEGORY_LABELS[item.category] || item.category
-                    return (
+
+  return (
                       <div key={item.category}>
                         <div className="flex items-center justify-between text-xs mb-1">
                           <span className="font-semibold text-gray-800">{label}</span>
@@ -394,7 +615,8 @@ export default function FleetSummaryWidget({
                     <div className="space-y-2.5">
                       {summary.needsAttentionItems.map((eq) => {
                         const isOut = eq.status === 'OUT_OF_SERVICE'
-                        return (
+
+  return (
                           <div
                             key={eq.id}
                             className="bg-white rounded-xl border border-gray-200/90 p-3 flex items-center justify-between gap-3"

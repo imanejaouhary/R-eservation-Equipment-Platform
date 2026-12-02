@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Tractor,
@@ -8,11 +8,16 @@ import {
   User,
   ArrowRight,
   Building2,
-  CheckCircle2,
   SlidersHorizontal,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import DashboardSlot from '../components/DashboardSlot';
+import FleetSummaryWidget from '../components/equipment/FleetSummaryWidget';
+import {
+  parsePositiveSafeInteger,
+  fetchAllAgencyEquipments,
+  computeFleetSummary,
+} from '../components/equipment/fleetSummaryUtils';
 import { useAuth } from '../context/AuthContext';
 import { getAgencyProfile } from '../api/userApi';
 import { equipmentApi } from '../api/equipmentApi';
@@ -20,44 +25,48 @@ import { reservationApi } from '../api/reservationApi';
 
 export default function AgencyDashboardPage() {
   const { currentUser } = useAuth();
+  const validOwnerId = parsePositiveSafeInteger(currentUser?.id);
+
   const [fleetStats, setFleetStats] = useState({ total: 0, available: 0, unavailable: 0 });
+  const [fleetSummary, setFleetSummary] = useState(null);
+  const [equipmentReloadTick, setEquipmentReloadTick] = useState(0);
   const [ownerBookings, setOwnerBookings] = useState([]);
   const [agencyProfile, setAgencyProfile] = useState(null);
   const [servicesUnavailable, setServicesUnavailable] = useState({ equipment: false, reservation: false });
   const [loading, setLoading] = useState(true);
 
+  const reloadEquipmentSummary = useCallback(() => {
+    setEquipmentReloadTick((t) => t + 1);
+  }, []);
+
   useEffect(() => {
-    if (!currentUser?.id) {
+    if (!validOwnerId) {
       setLoading(false);
       return;
     }
     let cancelled = false;
 
     Promise.allSettled([
-      equipmentApi.getEquipments({ ownerId: currentUser.id, size: 1 }),
-      equipmentApi.getEquipments({ ownerId: currentUser.id, isAvailable: true, size: 1 }),
-      equipmentApi.getEquipments({ ownerId: currentUser.id, isAvailable: false, size: 1 }),
-      reservationApi.getReservationsByOwner(currentUser.id),
-      getAgencyProfile(currentUser.id),
+      fetchAllAgencyEquipments(equipmentApi.getEquipments, validOwnerId),
+      reservationApi.getReservationsByOwner(validOwnerId),
+      getAgencyProfile(validOwnerId),
     ])
-      .then(([totalRes, availRes, unavailRes, bookingsRes, profileRes]) => {
+      .then(([equipRes, bookingsRes, profileRes]) => {
         if (cancelled) return;
-        const readCount = (res) =>
-          res.status === 'fulfilled'
-            ? res.value?.data?.totalElements ??
-              (Array.isArray(res.value?.data) ? res.value.data.length : 0)
-            : null;
 
-        const equipOk =
-          totalRes.status === 'fulfilled' &&
-          availRes.status === 'fulfilled' &&
-          unavailRes.status === 'fulfilled';
-
-        setFleetStats({
-          total: equipOk ? readCount(totalRes) : null,
-          available: equipOk ? readCount(availRes) : null,
-          unavailable: equipOk ? readCount(unavailRes) : null,
-        });
+        const equipOk = equipRes.status === 'fulfilled' && Array.isArray(equipRes.value);
+        if (equipOk) {
+          const summary = computeFleetSummary(equipRes.value);
+          setFleetSummary(summary);
+          setFleetStats({
+            total: summary.total,
+            available: summary.availableCount,
+            unavailable: summary.total - summary.availableCount,
+          });
+        } else {
+          setFleetSummary(null);
+          setFleetStats({ total: null, available: null, unavailable: null });
+        }
 
         const bookingOk =
           bookingsRes.status === 'fulfilled' && Array.isArray(bookingsRes.value?.data);
@@ -79,7 +88,7 @@ export default function AgencyDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser?.id]);
+  }, [validOwnerId, equipmentReloadTick]);
 
   const pendingRequestsCount = ownerBookings.filter((b) => b.status === 'PENDING').length;
 
@@ -201,48 +210,31 @@ export default function AgencyDashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* [INTEGRATION SLOT: Equipment Fleet Management] */}
           <DashboardSlot
-            title="Equipment fleet"
-            subtitle="Create, update, and toggle availability for your machinery"
+            title="Fleet health & maintenance"
+            subtitle="Monitor equipment condition and maintenance alerts"
             moduleTag="Equipment module"
             icon={Tractor}
             action={
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 to="/equipments/manage"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6A2E] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6A2E] dark:text-emerald-400 hover:underline"
               >
                 Open fleet <ArrowRight className="w-3.5 h-3.5" />
               </Link>
-            }
-          >
-            <div className="rounded-xl border border-dashed border-gray-200 bg-[#F7F5EF]/60 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
-                <CheckCircle2 className="w-4 h-4 text-[#1B6A2E]" />
-                <span>
-                  {loading
-                    ? 'Loading fleet summary...'
-                    : servicesUnavailable.equipment
-                      ? 'Equipment service currently unreachable.'
-                      : `${fleetStats.total} machine(s) linked to your agency (#${currentUser?.id ?? '—'})`}
-                </span>
-              </div>
-              <p className="text-xs text-gray-500">
-                Use the equipment manager to add new machines, adjust pricing, or update availability.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Link
-                  to="/equipments/manage"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B6A2E] text-white text-xs font-semibold hover:bg-[#15572F]"
-                >
-                  Manage my equipments
-                </Link>
-                <Link
-                  to="/agency/equipments/new"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#1B6A2E] text-[#1B6A2E] hover:bg-[#EDF7F0] text-xs font-semibold"
-                >
-                  + New equipment
-                </Link>
-              </div>
             </div>
+          }
+          >
+            <FleetSummaryWidget
+              ownerId={validOwnerId}
+              compact
+              preloadedSummary={fleetSummary}
+              externalLoading={loading}
+              externalError={
+                servicesUnavailable.equipment ? 'Equipment service currently unreachable.' : null
+              }
+              onRefresh={reloadEquipmentSummary}
+            />
           </DashboardSlot>
 
           {/* [INTEGRATION SLOT: Owner Bookings] */}
