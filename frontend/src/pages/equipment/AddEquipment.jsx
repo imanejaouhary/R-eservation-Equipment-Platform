@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Layout from '../../components/Layout'
 import { equipmentApi } from '../../api/equipmentApi'
+import { useAuth } from '../../context/AuthContext'
+import { normalizeRole } from '../../utils/roleRoutes'
 import {
   Tractor,
   ArrowLeft,
@@ -72,7 +74,15 @@ export default function AddEquipment({
   const [successCreated, setSuccessCreated] = useState(null)
   const [imagePreviewError, setImagePreviewError] = useState(false)
 
+  const { currentUser, syncCurrentUser } = useAuth()
+  const userRole = normalizeRole(currentUser?.role)
+  const agencyStatus = currentUser?.agencyVerificationStatus ?? 'PENDING'
+  const isAgencyRestricted = userRole === 'AGENCY' && agencyStatus !== 'VERIFIED'
   const isOwnerValid = isValidOwnerId(ownerId)
+
+  useEffect(() => {
+    syncCurrentUser?.()
+  }, [syncCurrentUser])
 
   // Field change handler
   const handleChange = (e) => {
@@ -190,7 +200,7 @@ export default function AddEquipment({
     e.preventDefault()
 
     // Strict submission guard: block if loading, already successfully created, or ownerId invalid
-    if (loading || successCreated) {
+    if (loading || successCreated || isAgencyRestricted) {
       return
     }
 
@@ -322,6 +332,25 @@ export default function AddEquipment({
               </div>
               <p className="mt-1 text-amber-800 dark:text-amber-200/90 leading-relaxed">
                 Equipment creation is restricted to verified agricultural agencies. An authentic positive safe integer <code className="font-mono bg-white/70 dark:bg-black/30 px-1 py-0.5 rounded">ownerId</code> is required (<code className="font-mono bg-white/70 dark:bg-black/30 px-1 py-0.5 rounded">current: {String(ownerId)}</code>). Submission is blocked until your agency profile is linked via the User module.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ── BLOCKER: AGENCY NOT VERIFIED ── */}
+        {isOwnerValid && isAgencyRestricted && (
+          <div className="m-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs">
+            <ShieldAlert size={18} className="shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
+            <div>
+              <div className="font-bold text-sm text-amber-900 dark:text-amber-100">
+                {agencyStatus === 'SUSPENDED'
+                  ? 'Agency account suspended'
+                  : 'Agency pending administrator approval'}
+              </div>
+              <p className="mt-1 text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                {agencyStatus === 'SUSPENDED'
+                  ? 'Your agency account is currently suspended. Creating new equipment is disabled.'
+                  : 'Your agency is awaiting administrator verification. You will be able to register new equipment once approved.'}
               </p>
             </div>
           </div>
@@ -797,7 +826,7 @@ export default function AddEquipment({
 
             <button
               type="submit"
-              disabled={loading || !isOwnerValid || Boolean(successCreated)}
+              disabled={loading || !isOwnerValid || isAgencyRestricted || Boolean(successCreated)}
               className="bg-[#1B6B3A] hover:bg-[#15572F] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold px-6 py-2.5 rounded-xl transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
             >
               {loading ? (

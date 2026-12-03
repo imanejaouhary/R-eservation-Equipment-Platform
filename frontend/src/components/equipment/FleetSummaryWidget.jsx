@@ -38,6 +38,7 @@ const EMPTY_SUMMARY = {
 export default function FleetSummaryWidget({
   ownerId = null,
   compact = false,
+  canManage = true,
   preloadedSummary = null,
   externalLoading = false,
   externalError = null,
@@ -207,16 +208,20 @@ export default function FleetSummaryWidget({
             No equipment registered yet
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1 mb-4">
-            Add your first agricultural machine to track operational status and availability.
+            {canManage
+              ? 'Add your first agricultural machine to track operational status and availability.'
+              : 'Equipment creation will be available once your agency is verified by an administrator.'}
           </p>
-          <button
-            type="button"
-            onClick={goToAdd}
-            className="inline-flex items-center gap-1.5 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors shadow-xs cursor-pointer"
-          >
-            <Plus size={14} />
-            <span>Add first machine</span>
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={goToAdd}
+              className="inline-flex items-center gap-1.5 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors shadow-xs cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>Add first machine</span>
+            </button>
+          )}
         </div>
       )
     }
@@ -341,14 +346,16 @@ export default function FleetSummaryWidget({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => goToEdit(eq.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6B3A] dark:text-emerald-400 hover:bg-[#EDF7F0] px-2 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
-                    >
-                      <Edit size={12} />
-                      <span>Edit</span>
-                    </button>
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => goToEdit(eq.id)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6B3A] dark:text-emerald-400 hover:bg-[#EDF7F0] px-2 py-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                      >
+                        <Edit size={12} />
+                        <span>Edit</span>
+                      </button>
+                    )}
                   </div>
                 )
               })}

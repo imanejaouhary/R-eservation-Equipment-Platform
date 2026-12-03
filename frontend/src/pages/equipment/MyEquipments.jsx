@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import Layout from '../../components/Layout'
 import OwnerBookingsSection from '../../components/OwnerBookingsSection'
 import { equipmentApi } from '../../api/equipmentApi'
+import { useAuth } from '../../context/AuthContext'
+import { normalizeRole } from '../../utils/roleRoutes'
 import { CATEGORY_LABELS, getEquipmentImage } from '../../data/equipmentAssets'
 import {
   Tractor,
@@ -53,6 +55,10 @@ function isValidOwnerId(id) {
 
 export default function MyEquipments({ ownerId = null }) {
   const navigate = useNavigate()
+  const { currentUser, syncCurrentUser } = useAuth()
+  const userRole = normalizeRole(currentUser?.role)
+  const agencyStatus = currentUser?.agencyVerificationStatus ?? 'PENDING'
+  const isAgencyRestricted = userRole === 'AGENCY' && agencyStatus !== 'VERIFIED'
   const [equipments, setEquipments] = useState([])
   const [activeTab, setActiveTab] = useState('fleet')
   const [loading, setLoading] = useState(true)
@@ -194,6 +200,10 @@ export default function MyEquipments({ ownerId = null }) {
   )
 
   useEffect(() => {
+    syncCurrentUser?.()
+  }, [syncCurrentUser])
+
+  useEffect(() => {
     fetchGlobalStats()
   }, [fetchGlobalStats])
 
@@ -220,6 +230,7 @@ export default function MyEquipments({ ownerId = null }) {
   }, [actionErrorMessage])
 
   const handleRefreshAll = () => {
+    syncCurrentUser?.()
     fetchGlobalStats()
     fetchEquipments()
   }
@@ -239,17 +250,18 @@ export default function MyEquipments({ ownerId = null }) {
   }
 
   const handleAddEquipment = () => {
+    if (isAgencyRestricted) return
     navigate('/agency/equipments/new')
   }
 
   const handleEdit = (eq) => {
-    if (!eq?.id) return
+    if (isAgencyRestricted || !eq?.id) return
     navigate(`/agency/equipments/${eq.id}/edit`)
   }
 
   // ── TOGGLE GENERAL RENTAL AVAILABILITY ──
   const handleToggleAvailability = async (eq) => {
-    if (!eq) return
+    if (!eq || isAgencyRestricted) return
 
     // 1. Concurrency guard: block any new availability request while another is in progress,
     // and block while a deletion workflow is active
@@ -321,7 +333,7 @@ export default function MyEquipments({ ownerId = null }) {
 
   // ── DELETE MODAL WORKFLOW ──
   const promptDelete = (eq) => {
-    if (!eq) return
+    if (!eq || isAgencyRestricted) return
     // Prevent delete prompt if an availability update or another deletion is in progress
     if (updatingAvailabilityId !== null || deleting) return
     setDeleteError(null)
@@ -345,7 +357,7 @@ export default function MyEquipments({ ownerId = null }) {
   }
 
   const confirmDelete = async () => {
-    if (!equipmentToDelete || deleting || updatingAvailabilityId !== null) return
+    if (!equipmentToDelete || deleting || updatingAvailabilityId !== null || isAgencyRestricted) return
 
     const validOwnerId = parsePositiveSafeInteger(ownerId)
     const validEqId = parsePositiveSafeInteger(equipmentToDelete.id)
@@ -429,14 +441,16 @@ export default function MyEquipments({ ownerId = null }) {
               >
                 <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               </button>
-              <button
-                type="button"
-                onClick={handleAddEquipment}
-                className="inline-flex items-center gap-2 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all shadow-xs cursor-pointer"
-              >
-                <Plus size={16} />
-                <span>Add equipment</span>
-              </button>
+              {!isAgencyRestricted && (
+                <button
+                  type="button"
+                  onClick={handleAddEquipment}
+                  className="inline-flex items-center gap-2 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all shadow-xs cursor-pointer"
+                >
+                  <Plus size={16} />
+                  <span>Add equipment</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -473,6 +487,25 @@ export default function MyEquipments({ ownerId = null }) {
           <OwnerBookingsSection ownerId={ownerId} />
         ) : (
           <>
+
+        {/* ── AGENCY VERIFICATION RESTRICTION BANNER ── */}
+        {isOwnerValid && isAgencyRestricted && (
+          <div className="mb-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs shadow-2xs">
+            <AlertTriangle size={18} className="shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
+            <div>
+              <div className="font-bold text-sm text-amber-900 dark:text-amber-100">
+                {agencyStatus === 'SUSPENDED'
+                  ? 'Agency account suspended'
+                  : 'Agency pending administrator approval'}
+              </div>
+              <p className="mt-1 text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                {agencyStatus === 'SUSPENDED'
+                  ? 'Your agency account is currently suspended. Adding, editing, deleting, and changing equipment availability are disabled.'
+                  : 'Your agency is awaiting administrator verification. You will be able to add, edit, delete, and manage equipment availability once approved.'}
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* ── ACTION SUCCESS NOTIFICATION ── */}
         {actionSuccessMessage && (
@@ -707,7 +740,7 @@ export default function MyEquipments({ ownerId = null }) {
                   >
                     Clear all filters
                   </button>
-                ) : (
+                ) : !isAgencyRestricted ? (
                   <button
                     type="button"
                     onClick={handleAddEquipment}
@@ -716,7 +749,7 @@ export default function MyEquipments({ ownerId = null }) {
                     <Plus size={15} />
                     <span>Add first machine</span>
                   </button>
-                )}
+                ) : null}
               </div>
             )}
 
@@ -844,9 +877,14 @@ export default function MyEquipments({ ownerId = null }) {
                             const isAnyItemUpdating = updatingAvailabilityId !== null
                             const isDeletingAny = deleting || equipmentToDelete !== null
                             const cannotActivate = !isOperational && !eq.isAvailable
-                            const isAvailabilityDisabled = isAnyItemUpdating || isDeletingAny || cannotActivate
+                            const isAvailabilityDisabled =
+                              isAgencyRestricted || isAnyItemUpdating || isDeletingAny || cannotActivate
 
-                            const titleText = cannotActivate
+                            const titleText = isAgencyRestricted
+                              ? agencyStatus === 'SUSPENDED'
+                                ? 'Disabled: Your agency account is suspended.'
+                                : 'Disabled: Your agency must be verified by an administrator first.'
+                              : cannotActivate
                               ? `Cannot activate availability while status is ${eq.status || 'NON-OPERATIONAL'}. Set status to OPERATIONAL in Edit first.`
                               : isThisItemUpdating
                               ? 'Updating general rental availability...'
@@ -899,8 +937,17 @@ export default function MyEquipments({ ownerId = null }) {
                             <button
                               type="button"
                               onClick={() => handleEdit(eq)}
-                              title="Edit equipment details"
-                              className="inline-flex items-center gap-1 text-gray-700 hover:text-[#1B6B3A] dark:hover:text-emerald-400 font-medium px-2 py-1 rounded hover:bg-white dark:hover:bg-[#19261E] transition-colors cursor-pointer"
+                              disabled={isAgencyRestricted}
+                              title={
+                                isAgencyRestricted
+                                  ? 'Editing is disabled until your agency is verified'
+                                  : 'Edit equipment details'
+                              }
+                              className={`inline-flex items-center gap-1 font-medium px-2 py-1 rounded transition-colors ${
+                                isAgencyRestricted
+                                  ? 'text-gray-400 bg-gray-50 cursor-not-allowed opacity-50'
+                                  : 'text-gray-700 hover:text-[#1B6B3A] dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-[#19261E] cursor-pointer'
+                              }`}
                             >
                               <Edit size={13} />
                               <span>Edit</span>
@@ -908,16 +955,18 @@ export default function MyEquipments({ ownerId = null }) {
                             <button
                               type="button"
                               onClick={() => promptDelete(eq)}
-                              disabled={deleting || equipmentToDelete !== null || updatingAvailabilityId !== null}
+                              disabled={isAgencyRestricted || deleting || equipmentToDelete !== null || updatingAvailabilityId !== null}
                               title={
-                                updatingAvailabilityId !== null
+                                isAgencyRestricted
+                                  ? 'Deletion is disabled until your agency is verified.'
+                                  : updatingAvailabilityId !== null
                                   ? 'Cannot delete while an availability update is in progress.'
                                   : deleting || equipmentToDelete !== null
                                   ? 'A deletion action is in progress.'
                                   : 'Delete equipment'
                               }
                               className={`inline-flex items-center gap-1 font-medium px-2 py-1 rounded transition-colors ${
-                                updatingAvailabilityId !== null || deleting || equipmentToDelete !== null
+                                isAgencyRestricted || updatingAvailabilityId !== null || deleting || equipmentToDelete !== null
                                   ? 'text-gray-400 bg-gray-50 cursor-not-allowed opacity-50'
                                   : 'text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer'
                               }`}

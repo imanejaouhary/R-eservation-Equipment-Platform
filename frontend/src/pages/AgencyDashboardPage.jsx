@@ -5,10 +5,10 @@ import {
   Plus,
   Calendar,
   CreditCard,
-  User,
   ArrowRight,
   Building2,
   SlidersHorizontal,
+  ShieldAlert,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import DashboardSlot from '../components/DashboardSlot';
@@ -19,13 +19,15 @@ import {
   computeFleetSummary,
 } from '../components/equipment/fleetSummaryUtils';
 import { useAuth } from '../context/AuthContext';
+import { normalizeRole } from '../utils/roleRoutes';
 import { getAgencyProfile } from '../api/userApi';
 import { equipmentApi } from '../api/equipmentApi';
 import { reservationApi } from '../api/reservationApi';
 
 export default function AgencyDashboardPage() {
-  const { currentUser } = useAuth();
+  const { currentUser, syncCurrentUser } = useAuth();
   const validOwnerId = parsePositiveSafeInteger(currentUser?.id);
+  const role = normalizeRole(currentUser?.role);
 
   const [fleetStats, setFleetStats] = useState({ total: 0, available: 0, unavailable: 0 });
   const [fleetSummary, setFleetSummary] = useState(null);
@@ -33,7 +35,7 @@ export default function AgencyDashboardPage() {
   const [ownerBookings, setOwnerBookings] = useState([]);
   const [agencyProfile, setAgencyProfile] = useState(null);
   const [servicesUnavailable, setServicesUnavailable] = useState({ equipment: false, reservation: false });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(validOwnerId));
 
   const reloadEquipmentSummary = useCallback(() => {
     setEquipmentReloadTick((t) => t + 1);
@@ -41,10 +43,11 @@ export default function AgencyDashboardPage() {
 
   useEffect(() => {
     if (!validOwnerId) {
-      setLoading(false);
-      return;
+      return undefined;
     }
     let cancelled = false;
+
+    syncCurrentUser?.();
 
     Promise.allSettled([
       fetchAllAgencyEquipments(equipmentApi.getEquipments, validOwnerId),
@@ -88,7 +91,7 @@ export default function AgencyDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [validOwnerId, equipmentReloadTick]);
+  }, [validOwnerId, equipmentReloadTick, syncCurrentUser]);
 
   const pendingRequestsCount = ownerBookings.filter((b) => b.status === 'PENDING').length;
 
@@ -98,14 +101,16 @@ export default function AgencyDashboardPage() {
     currentUser?.username ||
     'Agency';
 
+  const liveVerificationStatus =
+    agencyProfile?.verificationStatus ?? currentUser?.agencyVerificationStatus ?? 'PENDING';
+  const canManageEquipment = role === 'ADMIN' || liveVerificationStatus === 'VERIFIED';
+
   const verificationLabel =
-    agencyProfile?.verificationStatus === 'VERIFIED'
+    liveVerificationStatus === 'VERIFIED'
       ? 'Verified agency'
-      : agencyProfile?.verificationStatus === 'SUSPENDED'
+      : liveVerificationStatus === 'SUSPENDED'
         ? 'Suspended agency'
-        : agencyProfile?.verificationStatus === 'PENDING'
-          ? 'Pending verification'
-          : null;
+        : 'Pending verification';
 
   return (
     <Layout>
@@ -133,13 +138,15 @@ export default function AgencyDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              to="/agency/equipments/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              Add equipment
-            </Link>
+            {canManageEquipment && (
+              <Link
+                to="/agency/equipments/new"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                Add equipment
+              </Link>
+            )}
             <Link
               to="/equipments/manage"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-[#1B6A2E] hover:bg-green-50 transition-colors shadow-xs"
@@ -147,15 +154,26 @@ export default function AgencyDashboardPage() {
               <SlidersHorizontal className="w-4 h-4" />
               Manage fleet
             </Link>
-            <Link
-              to="/profile"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold border border-white/60 text-white hover:bg-white/10 transition-colors"
-            >
-              <User className="w-4 h-4" />
-              Profile
-            </Link>
           </div>
         </section>
+
+        {!canManageEquipment && (
+          <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs sm:text-sm">
+            <ShieldAlert className="w-5 h-5 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
+            <div>
+              <p className="font-bold">
+                {liveVerificationStatus === 'SUSPENDED'
+                  ? 'Agency account suspended'
+                  : 'Agency pending administrator approval'}
+              </p>
+              <p className="mt-0.5 text-amber-800 dark:text-amber-200/90">
+                {liveVerificationStatus === 'SUSPENDED'
+                  ? 'Your agency account is currently suspended. Adding, editing, deleting, or changing equipment availability is disabled.'
+                  : 'Your agency profile is awaiting administrator verification. Adding, editing, deleting, and availability changes will be enabled once approved.'}
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -228,6 +246,7 @@ export default function AgencyDashboardPage() {
             <FleetSummaryWidget
               ownerId={validOwnerId}
               compact
+              canManage={canManageEquipment}
               preloadedSummary={fleetSummary}
               externalLoading={loading}
               externalError={

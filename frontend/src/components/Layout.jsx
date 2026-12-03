@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Plus, Menu, X, Sun, Moon, LogOut, ShieldCheck, LayoutDashboard } from 'lucide-react'
+import { Bell, Menu, X, Sun, Moon, LogOut } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes'
@@ -12,8 +12,8 @@ export default function Layout({ children }) {
   const { theme, toggleTheme } = useTheme()
   const { currentUser, isAuthenticated, logout } = useAuth()
   const role = isAuthenticated ? normalizeRole(currentUser.role) : null
-  const canManageEquipments = role === 'AGENCY' || role === 'ADMIN'
-  const isAdmin = role === 'ADMIN'
+  const isVerifiedAgencyOrAdmin =
+    role === 'ADMIN' || (role === 'AGENCY' && currentUser?.agencyVerificationStatus === 'VERIFIED')
   const dashboardPath = isAuthenticated ? getDashboardPathForRole(role) : '/login'
 
   const navItems = useMemo(() => {
@@ -25,14 +25,12 @@ export default function Layout({ children }) {
         { type: 'link', to: '/admin/dashboard', label: 'Admin Dashboard' },
         { type: 'link', to: '/admin/users', label: 'Users' },
         { type: 'link', to: '/equipments/manage', label: 'Equipments' },
-        { type: 'link', to: '/explore', label: 'Explore' },
       ]
     }
     if (role === 'AGENCY') {
       return [
         { type: 'link', to: '/agency/dashboard', label: 'Dashboard' },
         { type: 'link', to: '/equipments/manage', label: 'My equipments' },
-        { type: 'link', to: '/explore', label: 'Explore' },
       ]
     }
     return [
@@ -99,16 +97,6 @@ export default function Layout({ children }) {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2.5">
-            {canManageEquipments && (
-              <button
-                onClick={() => navigate('/equipments/manage')}
-                className="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-gray-50 text-gray-800 border border-gray-200/90 text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-2xs cursor-pointer"
-              >
-                <Plus size={14} className="text-[#1B6B3A]" />
-                Gérer les équipements
-              </button>
-            )}
-
             <button
               type="button"
               onClick={toggleTheme}
@@ -129,13 +117,6 @@ export default function Layout({ children }) {
 
             {currentUser ? (
               <div className="flex items-center gap-2">
-                <Link
-                  to={dashboardPath}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#EDF7F0] text-[#1B6B3A] hover:bg-emerald-100 transition-colors"
-                >
-                  {isAdmin ? <ShieldCheck size={14} /> : <LayoutDashboard size={14} />}
-                  Dashboard
-                </Link>
                 <Link
                   to="/profile"
                   title="My profile"
@@ -211,7 +192,7 @@ export default function Layout({ children }) {
                 </a>
               )
             )}
-            {canManageEquipments && (
+            {isVerifiedAgencyOrAdmin && (
               <Link
                 to="/agency/equipments/new"
                 onClick={() => setMobileOpen(false)}

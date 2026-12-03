@@ -123,11 +123,11 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
 
-            {/* ── Authenticated Farmer / Catalog Routes ── */}
+            {/* ── Authenticated Farmer / Client Routes (USER only) ── */}
             <Route
               path="/explore"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['USER']}>
                   <Home />
                 </ProtectedRoute>
               }
@@ -135,7 +135,7 @@ export default function App() {
             <Route
               path="/equipments/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['USER']}>
                   <EquipmentDetail />
                 </ProtectedRoute>
               }
@@ -143,7 +143,7 @@ export default function App() {
             <Route
               path="/my-reservations"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['USER']}>
                   <MyReservations />
                 </ProtectedRoute>
               }
@@ -153,7 +153,7 @@ export default function App() {
             <Route
               path="/dashboard"
               element={
-                <ProtectedRoute allowedRoles={['USER', 'AGENCY', 'ADMIN']}>
+                <ProtectedRoute allowedRoles={['USER']}>
                   <UserDashboardPage />
                 </ProtectedRoute>
               }
@@ -193,11 +193,11 @@ export default function App() {
               }
             />
 
-            {/* ── Payment Routes ── */}
+            {/* ── Payment Routes (USER only) ── */}
             <Route
               path="/checkout/:reservationId"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['USER']}>
                   <Checkout />
                 </ProtectedRoute>
               }
@@ -205,7 +205,7 @@ export default function App() {
             <Route
               path="/payments/:id"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['USER']}>
                   <PaymentReceipt />
                 </ProtectedRoute>
               }
@@ -213,7 +213,7 @@ export default function App() {
             <Route
               path="/my-payments"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute allowedRoles={['USER']}>
                   <MyPayments />
                 </ProtectedRoute>
               }
@@ -239,7 +239,7 @@ export default function App() {
             <Route
               path="/agency/equipments/new"
               element={
-                <ProtectedRoute allowedRoles={['AGENCY', 'ADMIN']}>
+                <ProtectedRoute allowedRoles={['AGENCY', 'ADMIN']} requireVerifiedAgency>
                   <AddEquipmentRoute fallbackOwnerId={agencyOwnerId} />
                 </ProtectedRoute>
               }
@@ -247,7 +247,7 @@ export default function App() {
             <Route
               path="/agency/equipments/:id/edit"
               element={
-                <ProtectedRoute allowedRoles={['AGENCY', 'ADMIN']}>
+                <ProtectedRoute allowedRoles={['AGENCY', 'ADMIN']} requireVerifiedAgency>
                   <EditEquipmentRoute fallbackOwnerId={agencyOwnerId} />
                 </ProtectedRoute>
               }

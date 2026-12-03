@@ -48,6 +48,7 @@ export default function AdminUsersPage() {
   const [agencyLoading, setAgencyLoading] = useState(false);
   const [agencyStatusInput, setAgencyStatusInput] = useState('PENDING');
   const [agencyNotesInput, setAgencyNotesInput] = useState('');
+  const [agencyConfirmAction, setAgencyConfirmAction] = useState(null); // { user, targetStatus, actionLabel, notes }
 
   const showToast = (type, message) => {
     setToast({ type, message });
@@ -158,32 +159,74 @@ export default function AdminUsersPage() {
     }
   };
 
-  const saveAgencyVerification = async () => {
-    if (!agencyInspectTarget) return;
-    setBusyId(agencyInspectTarget.id);
+  const isCurrentUserAdmin = currentUser?.role === 'ADMIN';
+
+  const requestAgencyStatusChange = (user, targetStatus, actionLabel, notes = '') => {
+    if (!isCurrentUserAdmin) {
+      showToast('error', 'Only administrators can modify agency verification status.');
+      return;
+    }
+    if (!user || user.role !== 'AGENCY') return;
+    setAgencyConfirmAction({
+      user,
+      targetStatus,
+      actionLabel,
+      notes,
+    });
+  };
+
+  const confirmAgencyStatusChange = async () => {
+    if (!agencyConfirmAction) return;
+    if (!isCurrentUserAdmin) {
+      showToast('error', 'Only administrators can modify agency verification status.');
+      setAgencyConfirmAction(null);
+      return;
+    }
+
+    const { user, targetStatus, notes } = agencyConfirmAction;
+    setBusyId(user.id);
     try {
-      const res = await updateAgencyVerification(agencyInspectTarget.id, {
-        status: agencyStatusInput,
-        notes: agencyNotesInput,
+      const res = await updateAgencyVerification(user.id, {
+        status: targetStatus,
+        notes,
       });
       const updated = res?.data ?? res;
+      const resolvedStatus = updated?.verificationStatus || targetStatus;
+
       setUsers((prev) =>
         prev.map((u) =>
-          u.id === agencyInspectTarget.id
-            ? { ...u, agencyVerificationStatus: updated?.verificationStatus || agencyStatusInput }
-            : u
+          u.id === user.id ? { ...u, agencyVerificationStatus: resolvedStatus } : u
         )
       );
+      if (agencyInspectTarget?.id === user.id) {
+        setAgencyProfileData(updated);
+        setAgencyStatusInput(resolvedStatus);
+        setAgencyNotesInput(updated?.verificationNotes || '');
+      }
       showToast(
         'success',
-        `Agency verification updated to ${updated?.verificationStatus || agencyStatusInput} for @${agencyInspectTarget.username}.`
+        `Agency @${user.username} is now ${resolvedStatus}.`
       );
+      setAgencyConfirmAction(null);
       setAgencyInspectTarget(null);
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Failed to update agency verification.');
     } finally {
       setBusyId(null);
     }
+  };
+
+  const saveAgencyVerification = () => {
+    if (!agencyInspectTarget) return;
+    const actionLabel =
+      agencyStatusInput === 'VERIFIED'
+        ? agencyInspectTarget.agencyVerificationStatus === 'SUSPENDED'
+          ? 'Reactivate'
+          : 'Approve'
+        : agencyStatusInput === 'SUSPENDED'
+          ? 'Suspend'
+          : 'Set Pending';
+    requestAgencyStatusChange(agencyInspectTarget, agencyStatusInput, actionLabel, agencyNotesInput);
   };
 
   const roleBadgeClass = (role) => {
@@ -406,24 +449,64 @@ export default function AdminUsersPage() {
                             >
                               {user.role}
                             </span>
-                            {user.role === 'AGENCY' && user.agencyVerificationStatus && (
-                              <span className="text-[11px] font-semibold text-gray-600">
-                                Pro: {user.agencyVerificationStatus}
+                            {user.role === 'AGENCY' && (
+                              <span
+                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                                  user.agencyVerificationStatus === 'VERIFIED'
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                                    : user.agencyVerificationStatus === 'SUSPENDED'
+                                      ? 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/70'
+                                      : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70'
+                                }`}
+                              >
+                                {user.agencyVerificationStatus || 'PENDING'}
                               </span>
                             )}
                           </div>
                         </td>
                         <td className="py-4 px-5 text-right">
-                          <div className="inline-flex items-center justify-end gap-2">
-                            {user.role === 'AGENCY' && (
-                              <button
-                                type="button"
-                                onClick={() => openAgencyInspect(user)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#1B6A2E] bg-[#EDF7F0] hover:bg-emerald-100 border border-green-200 transition-colors cursor-pointer"
-                              >
-                                <Building2 className="w-3.5 h-3.5" />
-                                <span>Verify</span>
-                              </button>
+                          <div className="inline-flex items-center justify-end gap-2 flex-wrap">
+                            {user.role === 'AGENCY' && isCurrentUserAdmin && (
+                              <>
+                                {(user.agencyVerificationStatus || 'PENDING') === 'PENDING' && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === user.id}
+                                    onClick={() => requestAgencyStatusChange(user, 'VERIFIED', 'Approve')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#1B6A2E] hover:bg-[#15572F] disabled:opacity-50 transition-colors cursor-pointer"
+                                  >
+                                    Approve
+                                  </button>
+                                )}
+                                {user.agencyVerificationStatus === 'VERIFIED' && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === user.id}
+                                    onClick={() => requestAgencyStatusChange(user, 'SUSPENDED', 'Suspend')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 border border-red-200 dark:border-red-800/70 disabled:opacity-50 transition-colors cursor-pointer"
+                                  >
+                                    Suspend
+                                  </button>
+                                )}
+                                {user.agencyVerificationStatus === 'SUSPENDED' && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === user.id}
+                                    onClick={() => requestAgencyStatusChange(user, 'VERIFIED', 'Reactivate')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-[#EDF7F0] dark:bg-emerald-950/50 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800/70 disabled:opacity-50 transition-colors cursor-pointer"
+                                  >
+                                    Reactivate
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => openAgencyInspect(user)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#19261E] hover:bg-gray-200 border border-gray-200 dark:border-gray-700 transition-colors cursor-pointer"
+                                >
+                                  <Building2 className="w-3.5 h-3.5" />
+                                  <span>Dossier</span>
+                                </button>
+                              </>
                             )}
                             <select
                               value={user.role}
@@ -646,6 +729,58 @@ export default function AdminUsersPage() {
               >
                 {busyId === agencyInspectTarget.id && <Loader2 className="w-4 h-4 animate-spin" />}
                 Save status
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Agency Status Change Confirmation Modal */}
+      {agencyConfirmAction && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-200 space-y-4">
+            <h3 className="text-lg font-bold text-gray-900">
+              Confirm {agencyConfirmAction.actionLabel}
+            </h3>
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              Are you sure you want to change agency{' '}
+              <strong className="text-gray-900">@{agencyConfirmAction.user.username}</strong> status to{' '}
+              <strong className="text-[#1B6A2E] dark:text-emerald-400">{agencyConfirmAction.targetStatus}</strong>?
+            </p>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                Admin notes (optional)
+              </label>
+              <textarea
+                rows={2}
+                value={agencyConfirmAction.notes}
+                onChange={(e) =>
+                  setAgencyConfirmAction((prev) => (prev ? { ...prev, notes: e.target.value } : null))
+                }
+                placeholder="Reason or verification notes..."
+                className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs text-gray-900"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={busyId === agencyConfirmAction.user.id}
+                onClick={() => setAgencyConfirmAction(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyId === agencyConfirmAction.user.id}
+                onClick={confirmAgencyStatusChange}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-50 cursor-pointer ${
+                  agencyConfirmAction.targetStatus === 'SUSPENDED'
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : 'bg-[#1B6A2E] hover:bg-[#15572F]'
+                }`}
+              >
+                {busyId === agencyConfirmAction.user.id && <Loader2 className="w-4 h-4 animate-spin" />}
+                Confirm {agencyConfirmAction.actionLabel}
               </button>
             </div>
           </div>

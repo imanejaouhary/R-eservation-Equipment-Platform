@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import Layout from '../../components/Layout'
 import { equipmentApi } from '../../api/equipmentApi'
+import { useAuth } from '../../context/AuthContext'
+import { normalizeRole } from '../../utils/roleRoutes'
 import {
   Tractor,
   ArrowLeft,
@@ -67,8 +69,17 @@ export default function EditEquipment({
   onCancel = null,
   standalone = true,
 }) {
+  const { currentUser, syncCurrentUser } = useAuth()
+  const userRole = normalizeRole(currentUser?.role)
+  const agencyStatus = currentUser?.agencyVerificationStatus ?? 'PENDING'
+  const isAgencyRestricted = userRole === 'AGENCY' && agencyStatus !== 'VERIFIED'
+
   const validEquipmentId = parsePositiveSafeInteger(equipmentId)
   const validOwnerId = parsePositiveSafeInteger(ownerId)
+
+  useEffect(() => {
+    syncCurrentUser?.()
+  }, [syncCurrentUser])
 
   const [formData, setFormData] = useState({
     name: '',
@@ -327,8 +338,8 @@ export default function EditEquipment({
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    // Safety guard: block if currently submitting, already succeeded, or loading is incomplete
-    if (submitting || successUpdated || !isLoadedReady) return
+    // Safety guard: block if currently submitting, already succeeded, loading is incomplete, or agency restricted
+    if (submitting || successUpdated || !isLoadedReady || isAgencyRestricted) return
 
     if (!validEquipmentId || !validOwnerId || ownershipDenied) {
       setServerError('Update blocked: You do not have permission to modify this machinery.')
@@ -519,6 +530,25 @@ export default function EditEquipment({
                   Return to my fleet
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── AGENCY VERIFICATION RESTRICTION BANNER ── */}
+        {!initialLoading && !ownershipDenied && isAgencyRestricted && (
+          <div className="m-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs">
+            <ShieldAlert size={18} className="shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
+            <div>
+              <div className="font-bold text-sm text-amber-900 dark:text-amber-100">
+                {agencyStatus === 'SUSPENDED'
+                  ? 'Agency account suspended'
+                  : 'Agency pending administrator approval'}
+              </div>
+              <p className="mt-1 text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                {agencyStatus === 'SUSPENDED'
+                  ? 'Your agency account is currently suspended. Editing equipment details is disabled.'
+                  : 'Your agency is awaiting administrator verification. Editing equipment details will be enabled once approved.'}
+              </p>
             </div>
           </div>
         )}
@@ -998,7 +1028,7 @@ export default function EditEquipment({
 
               <button
                 type="submit"
-                disabled={submitting || Boolean(successUpdated) || !isLoadedReady}
+                disabled={submitting || isAgencyRestricted || Boolean(successUpdated) || !isLoadedReady}
                 className="bg-[#1B6B3A] hover:bg-[#15572F] disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold px-6 py-2.5 rounded-xl transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer"
               >
                 {submitting ? (

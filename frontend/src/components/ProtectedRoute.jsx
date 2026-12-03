@@ -8,7 +8,12 @@ import { getDashboardPathForRole, normalizeRole } from "../utils/roleRoutes";
  * Wrap a route element with this component to require authentication.
  * If the user is not logged in, they are redirected to /login.
  */
-const ProtectedRoute = ({ children, adminOnly = false, allowedRoles = null }) => {
+const ProtectedRoute = ({
+  children,
+  adminOnly = false,
+  allowedRoles = null,
+  requireVerifiedAgency = false,
+}) => {
   const { currentUser, isAuthenticated } = useAuth();
   const location = useLocation();
 
@@ -34,6 +39,14 @@ const ProtectedRoute = ({ children, adminOnly = false, allowedRoles = null }) =>
 
   if (Array.isArray(allowedRoles) && !allowedRoles.includes(normalizedRole)) {
     return <Navigate to={getDashboardPathForRole(normalizedRole)} replace />;
+  }
+
+  if (
+    requireVerifiedAgency &&
+    normalizedRole === "AGENCY" &&
+    currentUser?.agencyVerificationStatus !== "VERIFIED"
+  ) {
+    return <Navigate to="/agency/dashboard" replace />;
   }
 
   return children;

@@ -1,6 +1,6 @@
 // src/context/AuthContext.jsx
-import React, { createContext, useState, useEffect, useContext } from "react";
-import { loginUser, registerUser, getUserById } from "../api/userApi";
+import React, { createContext, useState, useEffect, useContext, useCallback } from "react";
+import { loginUser, registerUser, getCurrentUser, getUserById } from "../api/userApi";
 
 // Create the context
 const AuthContext = createContext(null);
@@ -16,6 +16,7 @@ const extractUser = (payload) => {
     firstName: candidate.firstName || "",
     lastName: candidate.lastName || "",
     role: candidate.role || "USER",
+    agencyVerificationStatus: candidate.agencyVerificationStatus ?? null,
     emailVerified:
       candidate.emailVerified !== undefined
         ? Boolean(candidate.emailVerified)
@@ -45,31 +46,49 @@ export const AuthProvider = ({ children }) => {
     }
   });
 
+  const logout = useCallback(() => {
+    setToken(null);
+    setCurrentUser(null);
+    localStorage.removeItem("token");
+    localStorage.removeItem("currentUser");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("currentUser");
+    sessionStorage.removeItem("user");
+    sessionStorage.removeItem("agriloc_admin_gate");
+  }, []);
+
+  const syncCurrentUser = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await getCurrentUser();
+      const fresh = extractUser(res?.data ?? res);
+      if (fresh && fresh.id && fresh.emailVerified === true) {
+        setCurrentUser(fresh);
+        localStorage.setItem("currentUser", JSON.stringify(fresh));
+      } else {
+        logout();
+      }
+    } catch (err) {
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) {
+        logout();
+      }
+    }
+  }, [token, logout]);
+
   useEffect(() => {
     if (!currentUser?.id || !token) return;
-    let cancelled = false;
-    getUserById(currentUser.id)
-      .then((res) => {
-        if (cancelled) return;
-        const fresh = extractUser(res?.data ?? res);
-        if (fresh && fresh.id && fresh.emailVerified === true) {
-          setCurrentUser(fresh);
-          localStorage.setItem("currentUser", JSON.stringify(fresh));
-        } else {
-          logout();
-        }
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        const status = err?.response?.status;
-        if (status === 401 || status === 403) {
-          logout();
-        }
-      });
-    return () => {
-      cancelled = true;
+    syncCurrentUser();
+
+    const handleFocus = () => {
+      syncCurrentUser();
     };
-  }, [currentUser?.id, token]);
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [currentUser?.id, token, syncCurrentUser]);
 
   const login = (userData) => {
     const user = extractUser(userData);
@@ -94,18 +113,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    setToken(null);
-    setCurrentUser(null);
-    localStorage.removeItem("token");
-    localStorage.removeItem("currentUser");
-    localStorage.removeItem("user");
-    sessionStorage.removeItem("token");
-    sessionStorage.removeItem("currentUser");
-    sessionStorage.removeItem("user");
-    sessionStorage.removeItem("agriloc_admin_gate");
-  };
-
   const register = async (payload) => {
     // Enregistrement sans connexion automatique – l'utilisateur doit vérifier son email
     await registerUser(payload);
@@ -113,7 +120,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const refreshUser = async (id) => {
-    const response = await getUserById(id);
+    const response = id ? await getUserById(id) : await getCurrentUser();
     updateCurrentUser(response.data);
   };
 
@@ -129,6 +136,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         register,
         refreshUser,
+        syncCurrentUser,
         updateCurrentUser,
       }}
     >

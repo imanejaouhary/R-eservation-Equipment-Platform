@@ -51,6 +51,8 @@ export const registerUser = ({
   return axiosClient.post("/users/register", payload);
 };
 
+export const getCurrentUser = () => axiosClient.get("/users/me");
+
 export const getUserById = (id) => axiosClient.get(`/users/${id}`);
 
 export const updateUser = (id, data) => axiosClient.put(`/users/${id}`, data);
