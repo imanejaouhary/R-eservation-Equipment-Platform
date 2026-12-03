@@ -47,8 +47,8 @@ public class JwtUtil {
                 .parseSignedClaims(token)
                 .getPayload();
         Object tokenType = claims.get(CLAIM_TOKEN_TYPE);
-        if (TOKEN_TYPE_ADMIN_GATE.equals(tokenType)) {
-            throw new JwtException("Admin gate token cannot be used as user authentication token");
+        if (!TOKEN_TYPE_USER_AUTH.equals(tokenType)) {
+            throw new JwtException("Invalid token type for user authentication");
         }
         return Long.valueOf(claims.getSubject());
     }

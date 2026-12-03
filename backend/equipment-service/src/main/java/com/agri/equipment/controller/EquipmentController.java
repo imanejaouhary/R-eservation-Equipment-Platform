@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -46,28 +47,34 @@ public class EquipmentController {
     }
 
     @PostMapping
-    public ResponseEntity<EquipmentResponseDTO> createEquipment(@Valid @RequestBody EquipmentRequestDTO request) {
-        EquipmentResponseDTO created = equipmentService.createEquipment(request);
+    public ResponseEntity<EquipmentResponseDTO> createEquipment(
+            @Valid @RequestBody EquipmentRequestDTO request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        EquipmentResponseDTO created = equipmentService.createEquipment(request, authorizationHeader);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<EquipmentResponseDTO> updateEquipment(
             @PathVariable Long id,
-            @Valid @RequestBody EquipmentRequestDTO request) {
-        return ResponseEntity.ok(equipmentService.updateEquipment(id, request));
+            @Valid @RequestBody EquipmentRequestDTO request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        return ResponseEntity.ok(equipmentService.updateEquipment(id, request, authorizationHeader));
     }
 
     @PatchMapping("/{id}/availability")
     public ResponseEntity<EquipmentResponseDTO> updateAvailability(
             @PathVariable Long id,
-            @Valid @RequestBody AvailabilityUpdateDTO request) {
-        return ResponseEntity.ok(equipmentService.updateAvailability(id, request.getIsAvailable()));
+            @Valid @RequestBody AvailabilityUpdateDTO request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        return ResponseEntity.ok(equipmentService.updateAvailability(id, request.getIsAvailable(), authorizationHeader));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteEquipment(@PathVariable Long id) {
-        equipmentService.deleteEquipment(id);
+    public ResponseEntity<Void> deleteEquipment(
+            @PathVariable Long id,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        equipmentService.deleteEquipment(id, authorizationHeader);
         return ResponseEntity.noContent().build();
     }
 }

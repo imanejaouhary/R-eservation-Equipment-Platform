@@ -21,6 +21,21 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(HttpStatus.NOT_FOUND, ex.getMessage(), null);
     }
 
+    @ExceptionHandler(UnauthorizedEquipmentAccessException.class)
+    public ResponseEntity<Map<String, Object>> handleUnauthorized(UnauthorizedEquipmentAccessException ex) {
+        return buildErrorResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(ForbiddenEquipmentAccessException.class)
+    public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenEquipmentAccessException ex) {
+        return buildErrorResponse(HttpStatus.FORBIDDEN, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(UserVerificationUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleVerificationUnavailable(UserVerificationUnavailableException ex) {
+        return buildErrorResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), null);
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>> handleBusinessRule(IllegalStateException ex) {
         return buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), null);

@@ -263,5 +263,40 @@ class AgencyProfileIntegrationTest {
                 .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"))
                 .andExpect(jsonPath("$.verificationNotes").value("Dossier administratif complet"))
                 .andExpect(jsonPath("$.verifiedAt").isNotEmpty());
+
+        // 6. GET /api/users/me reflète immédiatement le statut VERIFIED sans reconnexion
+        mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", "Bearer " + agencyJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(agency.getId()))
+                .andExpect(jsonPath("$.role").value("AGENCY"))
+                .andExpect(jsonPath("$.agencyVerificationStatus").value("VERIFIED"));
+
+        // 7. GET /api/users/me refuse un accès sans token ou avec un admin-gate token
+        mockMvc.perform(get("/api/users/me"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", "Bearer " + jwtUtil.generateAdminGateToken()))
+                .andExpect(status().isUnauthorized());
+
+        // 8. Un utilisateur standard USER ne peut pas modifier le statut professionnel
+        mockMvc.perform(put("/api/users/" + agency.getId() + "/agency-profile/verification")
+                        .header("Authorization", "Bearer " + otherJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SUSPENDED\"}"))
+                .andExpect(status().isForbidden());
+
+        // 9. L'ADMIN suspend l'agence -> /api/users/me reflète immédiatement SUSPENDED
+        mockMvc.perform(put("/api/users/" + agency.getId() + "/agency-profile/verification")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SUSPENDED\",\"notes\":\"Document expiré\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("SUSPENDED"));
+
+        mockMvc.perform(get("/api/users/me")
+                        .header("Authorization", "Bearer " + agencyJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.agencyVerificationStatus").value("SUSPENDED"));
     }
 }

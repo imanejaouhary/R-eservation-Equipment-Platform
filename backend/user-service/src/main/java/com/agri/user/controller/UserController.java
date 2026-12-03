@@ -68,6 +68,15 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", message));
     }
 
+    // ─── CURRENT AUTHENTICATED USER ─────────────────────────────────────────
+    @GetMapping("/me")
+    public ResponseEntity<UserDTO> getCurrentUser(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserDTO dto)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        return ResponseEntity.ok(dto);
+    }
+
     // ─── GET ALL (admin only) ───────────────────────────────────────────────
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
