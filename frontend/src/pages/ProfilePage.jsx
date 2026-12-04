@@ -10,12 +10,14 @@ import {
   Tractor,
   LogOut,
   Users,
-  Hash,
   Shield,
   Loader2,
   LayoutDashboard,
   Lock,
   Building2,
+  Eye,
+  EyeOff,
+  RotateCcw,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import AgencyProfileSection from '../components/AgencyProfileSection';
@@ -29,15 +31,27 @@ export default function ProfilePage() {
 
   const initialUser = currentUser?.user ?? currentUser;
   const [profile, setProfile] = useState(initialUser);
+  const [activeTab, setActiveTab] = useState('general');
+
+  // Personal info state
   const [firstName, setFirstName] = useState(initialUser?.firstName || '');
   const [lastName, setLastName] = useState(initialUser?.lastName || '');
   const [username, setUsername] = useState(initialUser?.username || '');
+
+  // Password state
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // Status state
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+  const [profileError, setProfileError] = useState('');
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
@@ -78,35 +92,31 @@ export default function ProfilePage() {
   const trimmedFirst = firstName.trim();
   const trimmedLast = lastName.trim();
   const trimmedUsername = username.trim();
-  const hasPasswordChange = newPassword.length > 0 || confirmPassword.length > 0;
-  const hasChanges =
+
+  const hasProfileChanges =
     trimmedFirst !== (profile?.firstName || '').trim() ||
     trimmedLast !== (profile?.lastName || '').trim() ||
-    trimmedUsername !== (profile?.username || '').trim() ||
-    hasPasswordChange;
+    trimmedUsername !== (profile?.username || '').trim();
 
-  const handleSubmit = async (e) => {
+  const handleResetProfile = () => {
+    setFirstName(profile?.firstName || '');
+    setLastName(profile?.lastName || '');
+    setUsername(profile?.username || '');
+    setProfileMessage('');
+    setProfileError('');
+  };
+
+  const handleProfileSubmit = async (e) => {
     e.preventDefault();
-    setMessage('');
-    setError('');
+    setProfileMessage('');
+    setProfileError('');
 
     if (!trimmedFirst || !trimmedLast || !trimmedUsername) {
-      setError('First name, last name, and username cannot be empty.');
+      setProfileError('First name, last name, and username cannot be empty.');
       return;
     }
 
-    if (hasPasswordChange) {
-      if (newPassword.length < 6) {
-        setError('New password must be at least 6 characters.');
-        return;
-      }
-      if (newPassword !== confirmPassword) {
-        setError('Password confirmation does not match.');
-        return;
-      }
-    }
-
-    setSaving(true);
+    setSavingProfile(true);
     try {
       const payload = {
         username: trimmedUsername,
@@ -114,24 +124,55 @@ export default function ProfilePage() {
         firstName: trimmedFirst,
         lastName: trimmedLast,
       };
-      if (hasPasswordChange) {
-        payload.password = newPassword;
-      }
-
       const res = await updateUser(profile.id, payload);
       const updated = res?.data ?? res;
       setProfile(updated);
       setFirstName(updated.firstName || trimmedFirst);
       setLastName(updated.lastName || trimmedLast);
       setUsername(updated.username || trimmedUsername);
+      updateCurrentUser(updated);
+      setProfileMessage('Personal information updated.');
+    } catch (err) {
+      setProfileError(err.response?.data?.message || 'Failed to update profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    setPasswordMessage('');
+    setPasswordError('');
+
+    if (newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Password confirmation does not match.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const payload = {
+        username: (profile?.username || trimmedUsername).trim(),
+        email: profile.email,
+        firstName: (profile?.firstName || trimmedFirst).trim(),
+        lastName: (profile?.lastName || trimmedLast).trim(),
+        password: newPassword,
+      };
+      const res = await updateUser(profile.id, payload);
+      const updated = res?.data ?? res;
+      setProfile(updated);
+      updateCurrentUser(updated);
       setNewPassword('');
       setConfirmPassword('');
-      updateCurrentUser(updated);
-      setMessage('Profile updated successfully.');
+      setPasswordMessage('Password updated successfully.');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update profile.');
+      setPasswordError(err.response?.data?.message || 'Failed to update password.');
     } finally {
-      setSaving(false);
+      setSavingPassword(false);
     }
   };
 
@@ -144,10 +185,6 @@ export default function ProfilePage() {
   const roleLabel = ROLE_LABELS[role] || role;
   const dashboardPath = getDashboardPathForRole(role);
   const isVerified = profile?.emailVerified === true || profile?.verified === true;
-  const roleBadgeClass =
-    role === 'ADMIN' || role === 'AGENCY'
-      ? 'bg-[#E5A93C] text-gray-900'
-      : 'bg-white/20 text-white border border-white/25';
 
   const initials =
     `${profile?.firstName?.[0] || ''}${profile?.lastName?.[0] || ''}`.toUpperCase() ||
@@ -163,335 +200,453 @@ export default function ProfilePage() {
     loading && (!profile?.firstName || !profile?.username || !profile?.email);
 
   const inputClass =
-    'w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-gray-900 caret-[#1B6A2E] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 transition-all';
+    'w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-[#0D110E] text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-[#1B6B3A] dark:focus:border-emerald-500 focus:ring-2 focus:ring-[#1B6B3A]/15 transition-colors';
+
+  const navTabs = [
+    { id: 'general', label: 'General', icon: User },
+    { id: 'security', label: 'Security', icon: Lock },
+    ...(role === 'AGENCY'
+      ? [{ id: 'agency', label: 'Agency profile', icon: Building2 }]
+      : []),
+  ];
 
   return (
     <Layout>
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 font-sans text-gray-900">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {/* Top Page Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-200 dark:border-white/10">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+              Account settings
+            </h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Manage your personal details, password, and account preferences.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={dashboardPath}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              Dashboard
+            </Link>
+
+            {role === 'AGENCY' && (
+              <Link
+                to="/equipments/manage"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16532D] hover:bg-[#124425] text-white transition-colors"
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                Manage fleet
+              </Link>
+            )}
+
+            {role === 'ADMIN' && (
+              <Link
+                to="/admin/users"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16532D] hover:bg-[#124425] text-white transition-colors"
+              >
+                <Users className="w-3.5 h-3.5" />
+                Manage users
+              </Link>
+            )}
+
+            {role === 'USER' && (
+              <Link
+                to="/explore"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16532D] hover:bg-[#124425] text-white transition-colors"
+              >
+                <Tractor className="w-3.5 h-3.5" />
+                Explore machines
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-red-200 dark:border-red-500/25 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign out
+            </button>
+          </div>
+        </header>
+
         {loadError && (
-          <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          <div className="flex items-center gap-2.5 p-3.5 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 text-red-700 dark:text-red-300 text-sm">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{loadError}</span>
           </div>
         )}
 
-        {/* Hero Banner */}
-        <section className="bg-[#1B6A2E] rounded-[20px] p-6 sm:p-8 text-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-xl font-extrabold text-white shrink-0">
-              {initials}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80">
-                {role === 'AGENCY' ? 'AGRILOC ENTERPRISE PROFILE' : 'MY AGRILOC SPACE'}
-              </p>
-              <div className="flex flex-wrap items-center gap-2.5 mt-1">
-                {isMissingDetails ? (
-                  <div className="h-7 w-44 bg-white/20 rounded-lg animate-pulse" />
-                ) : (
-                  <h1 className="text-[22px] sm:text-2xl font-extrabold tracking-tight text-white truncate">
-                    {fullName}
-                  </h1>
-                )}
-                <span
-                  className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold ${roleBadgeClass}`}
-                >
-                  {roleLabel}
-                </span>
-              </div>
+        {/* Main Settings Shell: Sidebar + Content */}
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          {/* Left Sidebar */}
+          <aside className="w-full lg:w-72 shrink-0 space-y-4">
+            {/* Compact Identity Summary */}
+            <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111713] p-5">
               {isMissingDetails ? (
-                <div className="h-4 w-56 bg-white/20 rounded mt-2 animate-pulse" />
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-lg bg-gray-100 dark:bg-white/10 animate-pulse" />
+                    <div className="space-y-2 flex-1">
+                      <div className="h-4 w-28 bg-gray-100 dark:bg-white/10 rounded animate-pulse" />
+                      <div className="h-3 w-20 bg-gray-100 dark:bg-white/10 rounded animate-pulse" />
+                    </div>
+                  </div>
+                </div>
               ) : (
-                <p className="text-sm text-white/80 mt-1 truncate">
-                  {profile?.username ? `@${profile.username}` : ''}{' '}
-                  {profile?.username && profile?.email ? '· ' : ''}
-                  {profile?.email || ''}
-                </p>
+                <>
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-lg bg-[#16532D] text-white flex items-center justify-center text-base font-bold shrink-0">
+                      {initials}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                        {fullName}
+                      </h2>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                        @{profile?.username || '—'}
+                      </p>
+                      <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-[#1B6B3A] dark:text-emerald-400 border border-emerald-500/20">
+                        <Shield className="w-3 h-3" />
+                        {roleLabel}
+                      </span>
+                    </div>
+                  </div>
+
+                  <dl className="mt-4 pt-4 border-t border-gray-100 dark:border-white/10 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-3">
+                      <dt className="text-gray-500 dark:text-gray-400 shrink-0">Email</dt>
+                      <dd className="text-right text-gray-900 dark:text-gray-200 font-medium break-all">
+                        {profile?.email || '—'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-gray-500 dark:text-gray-400">Status</dt>
+                      <dd>
+                        {isVerified ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Verified
+                          </span>
+                        ) : (
+                          <span className="text-gray-600 dark:text-gray-300 font-medium">
+                            Active
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-gray-500 dark:text-gray-400">Account ID</dt>
+                      <dd className="font-mono text-gray-700 dark:text-gray-300">
+                        #{profile?.id ?? '—'}
+                      </dd>
+                    </div>
+                  </dl>
+                </>
               )}
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              to={dashboardPath}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-white text-[#1B6A2E] hover:bg-green-50 transition-colors shadow-xs"
+            {/* Settings Navigation */}
+            <nav
+              aria-label="Profile sections"
+              className="flex lg:flex-col gap-1 overflow-x-auto rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111713] p-1.5"
             >
-              <LayoutDashboard className="w-4 h-4" />
-              My dashboard
-            </Link>
-            {role === 'AGENCY' && (
-              <Link
-                to="/equipments/manage"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
-              >
-                <Building2 className="w-4 h-4" />
-                Manage fleet
-              </Link>
-            )}
-            {role === 'ADMIN' && (
-              <Link
-                to="/admin/users"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
-              >
-                <Users className="w-4 h-4" />
-                Manage users
-              </Link>
-            )}
-            {role === 'USER' && (
-              <Link
-                to="/explore"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
-              >
-                <Tractor className="w-4 h-4" />
-                Browse equipment
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-white/70 text-white hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              Sign out
-            </button>
-          </div>
-        </section>
-
-        {/* Profil professionnel complet pour le rôle AGENCY */}
-        {role === 'AGENCY' && profile?.id && (
-          <AgencyProfileSection userId={profile.id} accountProfile={profile} />
-        )}
-
-        {/* 2-Column Content */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-          {/* Left: Account Information */}
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-6 shadow-2xs space-y-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-              Account information
-            </h2>
-
-            {isMissingDetails ? (
-              <div className="space-y-3">
-                {[1, 2, 3, 4].map((n) => (
-                  <div key={n} className="h-10 bg-gray-100 rounded-lg animate-pulse" />
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-4 pt-1">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#EDF7F0] text-[#1B6A2E] flex items-center justify-center shrink-0">
-                    <AtSign className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-gray-500">Username</p>
-                    <p className="text-sm font-bold text-gray-900 truncate">
-                      {profile?.username || '—'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#EDF7F0] text-[#1B6A2E] flex items-center justify-center shrink-0">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-gray-500">Email</p>
-                    <p className="text-sm font-bold text-gray-900 truncate">
-                      {profile?.email || '—'}
-                    </p>
-                    {isVerified && (
-                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EDF7F0] text-[#1B6A2E]">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Verified
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#EDF7F0] text-[#1B6A2E] flex items-center justify-center shrink-0">
-                    <Shield className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-gray-500">Role</p>
-                    <p className="text-sm font-bold text-gray-900">{roleLabel}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#EDF7F0] text-[#1B6A2E] flex items-center justify-center shrink-0">
-                    <Hash className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-gray-500">ID</p>
-                    <p className="text-sm font-bold text-gray-900">
-                      #{profile?.id ?? '—'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Right: Edit Profile Form */}
-          <div className="md:col-span-2 bg-white rounded-2xl border border-gray-200/90 p-6 sm:p-7 shadow-2xs">
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="text-lg font-bold text-gray-900">
-                  {role === 'AGENCY' ? 'Account representative details' : 'Edit my information'}
-                </h2>
-                <p className="text-sm text-gray-500">
-                  Update your personal details or optionally change your password.
-                </p>
-              </div>
-              {loading && <span className="text-xs text-gray-400">Syncing...</span>}
-            </div>
-
-            {message && (
-              <div className="mb-5 flex items-center gap-2.5 p-3.5 rounded-xl bg-[#EDF7F0] border border-green-200 text-[#1B6A2E] text-sm font-medium">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{message}</span>
-              </div>
-            )}
-
-            {error && (
-              <div className="mb-5 flex items-center gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-4"
-              style={{ colorScheme: 'light' }}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="firstName"
-                    className="block text-xs font-semibold text-gray-800 mb-1.5"
+              {navTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#16532D] text-white'
+                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5'
+                    }`}
                   >
-                    First name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="firstName"
-                      type="text"
-                      required
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder="First name"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
 
-                <div>
-                  <label
-                    htmlFor="lastName"
-                    className="block text-xs font-semibold text-gray-800 mb-1.5"
-                  >
-                    Last name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="lastName"
-                      type="text"
-                      required
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder="Last name"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="username"
-                  className="block text-xs font-semibold text-gray-800 mb-1.5"
-                >
-                  Username
-                </label>
-                <div className="relative">
-                  <AtSign className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="username"
-                    type="text"
-                    required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Username"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-gray-100">
-                <p className="text-xs font-semibold text-gray-700 mb-3">
-                  Change password (optional)
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Right Content Panel */}
+          <div className="flex-1 min-w-0 w-full space-y-6">
+            {activeTab === 'general' && (
+              <section className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111713] overflow-hidden">
+                <div className="px-6 py-5 border-b border-gray-100 dark:border-white/10 flex items-center justify-between gap-4">
                   <div>
-                    <label
-                      htmlFor="newPassword"
-                      className="block text-xs font-semibold text-gray-800 mb-1.5"
-                    >
-                      New password
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        id="newPassword"
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Leave blank to keep current"
-                        className={inputClass}
-                      />
-                    </div>
+                    <h2 className="text-base font-bold text-gray-900 dark:text-white">
+                      {role === 'AGENCY' ? 'Representative details' : 'Personal information'}
+                    </h2>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      Update your name and handle used across bookings and receipts.
+                    </p>
                   </div>
-                  <div>
-                    <label
-                      htmlFor="confirmPassword"
-                      className="block text-xs font-semibold text-gray-800 mb-1.5"
-                    >
-                      Confirm new password
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        id="confirmPassword"
-                        type="password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repeat new password"
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={!hasChanges || saving}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B6A2E] hover:bg-[#15572F] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-                >
-                  {saving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4" />
+                  {loading && (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-gray-400">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Syncing
+                    </span>
                   )}
-                  Save changes
-                </button>
-              </div>
-            </form>
+                </div>
+
+                <form onSubmit={handleProfileSubmit}>
+                  <div className="p-6 space-y-5">
+                    {profileMessage && (
+                      <div className="flex items-center gap-2.5 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>{profileMessage}</span>
+                      </div>
+                    )}
+
+                    {profileError && (
+                      <div className="flex items-center gap-2.5 p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 text-red-700 dark:text-red-300 text-xs font-medium">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{profileError}</span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="firstName"
+                          className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                        >
+                          First name
+                        </label>
+                        <div className="relative">
+                          <User className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="firstName"
+                            type="text"
+                            required
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            placeholder="First name"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="lastName"
+                          className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                        >
+                          Last name
+                        </label>
+                        <div className="relative">
+                          <User className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="lastName"
+                            type="text"
+                            required
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            placeholder="Last name"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="username"
+                        className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                      >
+                        Username
+                      </label>
+                      <div className="relative">
+                        <AtSign className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          id="username"
+                          type="text"
+                          required
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          placeholder="Username"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="email"
+                        className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                      >
+                        Email address
+                      </label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          id="email"
+                          type="email"
+                          disabled
+                          value={profile?.email || ''}
+                          className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] text-sm text-gray-500 dark:text-gray-400 cursor-not-allowed"
+                        />
+                      </div>
+                      <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5">
+                        Your email is linked to your account sign-in and cannot be changed here.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-6 py-3.5 border-t border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.02] flex items-center justify-end gap-2.5">
+                    {hasProfileChanges && (
+                      <button
+                        type="button"
+                        onClick={handleResetProfile}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-200/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Reset
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={!hasProfileChanges || savingProfile}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#16532D] hover:bg-[#124425] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      {savingProfile ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Save className="w-3.5 h-3.5" />
+                      )}
+                      Save changes
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
+
+            {activeTab === 'security' && (
+              <section className="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#111713] overflow-hidden">
+                <div className="px-6 py-5 border-b border-gray-100 dark:border-white/10">
+                  <h2 className="text-base font-bold text-gray-900 dark:text-white">
+                    Password & security
+                  </h2>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Choose a strong password with at least 6 characters.
+                  </p>
+                </div>
+
+                <form onSubmit={handlePasswordSubmit}>
+                  <div className="p-6 space-y-5">
+                    {passwordMessage && (
+                      <div className="flex items-center gap-2.5 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>{passwordMessage}</span>
+                      </div>
+                    )}
+
+                    {passwordError && (
+                      <div className="flex items-center gap-2.5 p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 text-red-700 dark:text-red-300 text-xs font-medium">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{passwordError}</span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="newPassword"
+                          className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                        >
+                          New password
+                        </label>
+                        <div className="relative">
+                          <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="newPassword"
+                            type={showNewPassword ? 'text' : 'password'}
+                            required
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="Minimum 6 characters"
+                            className={`${inputClass} pr-10`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPassword((v) => !v)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                            aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showNewPassword ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="confirmPassword"
+                          className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                        >
+                          Confirm new password
+                        </label>
+                        <div className="relative">
+                          <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="confirmPassword"
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            required
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Repeat new password"
+                            className={`${inputClass} pr-10`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword((v) => !v)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                            aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showConfirmPassword ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-6 py-3.5 border-t border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.02] flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={!newPassword || !confirmPassword || savingPassword}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#16532D] hover:bg-[#124425] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      {savingPassword ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5" />
+                      )}
+                      Update password
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
+
+            {activeTab === 'agency' && role === 'AGENCY' && profile?.id && (
+              <AgencyProfileSection userId={profile.id} accountProfile={profile} />
+            )}
           </div>
         </div>
       </div>
