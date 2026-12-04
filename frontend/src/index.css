@@ -48,7 +48,8 @@
 :where(.dark) .bg-white\/95 {
   background-color: rgba(19, 29, 23, 0.95);
 }
-:where(.dark) .bg-\[\#F6F7F2\] {
+:where(.dark) .bg-\[\#F6F7F2\],
+:where(.dark) .bg-\[\#F7F5EF\] {
   background-color: #0B120E;
 }
 :where(.dark) .bg-\[\#EDF7F0\] {

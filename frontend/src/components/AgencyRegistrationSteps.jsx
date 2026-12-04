@@ -119,10 +119,10 @@ export default function AgencyRegistrationSteps({
   };
 
   const inputClass =
-    'w-full h-10 px-3 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 caret-[#1F6B3A] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 transition-all';
+    'w-full h-10 px-3 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white caret-[#1F6B3A] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/15 transition-all';
   const iconInputClass =
-    'w-full h-10 pl-9 pr-9 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 caret-[#1F6B3A] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 transition-all';
-  const labelClass = 'block text-gray-800 text-xs font-semibold mb-1';
+    'w-full h-10 pl-9 pr-9 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white caret-[#1F6B3A] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/15 transition-all';
+  const labelClass = 'block text-gray-800 dark:text-gray-200 text-xs font-semibold mb-1';
 
   const currentMeta = AGENCY_STEPS.find((s) => s.id === agencyStep) || AGENCY_STEPS[0];
   const progressPct = Math.round((agencyStep / AGENCY_STEPS.length) * 100);
@@ -130,16 +130,16 @@ export default function AgencyRegistrationSteps({
   return (
     <div className="space-y-4">
       {/* Progress Indicator */}
-      <div className="bg-[#F7F5EF] rounded-xl p-3 border border-stone-200/80 space-y-2.5">
+      <div className="bg-[#F7F5EF] dark:bg-white/[0.04] rounded-lg p-3 border border-stone-200/80 dark:border-white/10 space-y-2.5">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-[#1B6A2E]">{currentMeta.title}</span>
-          <span className="font-semibold text-gray-600">
+          <span className="font-bold text-[#1B6A2E] dark:text-emerald-400">{currentMeta.title}</span>
+          <span className="font-semibold text-gray-600 dark:text-gray-400">
             Step {agencyStep} of {AGENCY_STEPS.length}
           </span>
         </div>
-        <div className="h-1.5 w-full bg-gray-200 rounded-full overflow-hidden">
+        <div className="h-1.5 w-full bg-gray-200 dark:bg-white/10 rounded-full overflow-hidden">
           <div
-            className="h-full bg-[#1B6A2E] transition-all duration-300"
+            className="h-full bg-[#1B6A2E] dark:bg-emerald-500 transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -158,12 +158,12 @@ export default function AgencyRegistrationSteps({
                   }
                 }}
                 disabled={s.id > agencyStep}
-                className={`flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                className={`flex items-center justify-center gap-1 py-1.5 px-1 rounded-md text-[11px] font-semibold border transition-colors ${
                   isCurrent
                     ? 'bg-[#1B6A2E] text-white border-[#1B6A2E]'
                     : isCompleted
-                      ? 'bg-[#EDF7F0] text-[#1B6A2E] border-green-200 cursor-pointer hover:bg-emerald-100'
-                      : 'bg-white text-gray-400 border-gray-200 cursor-not-allowed'
+                      ? 'bg-[#EDF7F0] dark:bg-emerald-950/50 text-[#1B6A2E] dark:text-emerald-300 border-green-200 dark:border-emerald-800 cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                      : 'bg-white dark:bg-white/[0.03] text-gray-400 dark:text-gray-500 border-gray-200 dark:border-white/10 cursor-not-allowed'
                 }`}
               >
                 {isCompleted ? <Check className="w-3 h-3" /> : <span>{s.key}.</span>}
