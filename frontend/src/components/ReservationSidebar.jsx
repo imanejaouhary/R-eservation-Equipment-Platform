@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   UserCheck,
   Truck,
+  MapPin,
   Star,
   CheckCircle2,
   AlertCircle,
@@ -308,19 +309,72 @@ export default function ReservationSidebar({
             <Toggle checked={withOperator} onChange={setWithOperator} />
           </div>
 
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#EDF7F0] text-[#1B6B3A] flex items-center justify-center shrink-0">
-                <Truck size={15} />
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-gray-900">
-                  Delivery to my farm
-                </div>
-                <div className="text-[11px] text-gray-500">Round trip · €95 flat</div>
-              </div>
+          {/* Handover choice: Self-pickup vs Farm delivery */}
+          <div className="pt-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
+              Handover method
             </div>
-            <Toggle checked={withDelivery} onChange={setWithDelivery} />
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setWithDelivery(false)}
+                className={`text-left p-2.5 rounded-lg border transition-all cursor-pointer ${
+                  !withDelivery
+                    ? 'border-[#1B6B3A] dark:border-emerald-500 bg-[#EDF7F0] dark:bg-emerald-950/60'
+                    : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <MapPin
+                    size={14}
+                    className={!withDelivery ? 'text-[#1B6B3A] dark:text-emerald-400' : 'text-gray-400'}
+                  />
+                  <span
+                    className={`text-[10px] font-bold ${
+                      !withDelivery ? 'text-[#1B6B3A] dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}
+                  >
+                    Free
+                  </span>
+                </div>
+                <div className="text-xs font-semibold text-gray-900 dark:text-white leading-tight">
+                  Self-pickup
+                </div>
+                <div className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
+                  Pick up at agency
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setWithDelivery(true)}
+                className={`text-left p-2.5 rounded-lg border transition-all cursor-pointer ${
+                  withDelivery
+                    ? 'border-[#1B6B3A] dark:border-emerald-500 bg-[#EDF7F0] dark:bg-emerald-950/60'
+                    : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <Truck
+                    size={14}
+                    className={withDelivery ? 'text-[#1B6B3A] dark:text-emerald-400' : 'text-gray-400'}
+                  />
+                  <span
+                    className={`text-[10px] font-bold ${
+                      withDelivery ? 'text-[#1B6B3A] dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}
+                  >
+                    +€95
+                  </span>
+                </div>
+                <div className="text-xs font-semibold text-gray-900 dark:text-white leading-tight">
+                  Farm delivery
+                </div>
+                <div className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
+                  Round trip to farm
+                </div>
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 bg-[#EDF7F0] text-[#1B6B3A] text-[11px] font-medium px-3 py-2 rounded-xl">
