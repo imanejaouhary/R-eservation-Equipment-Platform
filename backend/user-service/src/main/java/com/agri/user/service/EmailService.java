@@ -187,24 +187,95 @@ public class EmailService {
                 : user.getUsername();
 
         String htmlContent = """
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1f2937;">
-                  <h2 style="color: #1B6A2E;">Bienvenue sur AgriLoc !</h2>
-                  <p>Bonjour %s,</p>
-                  <p>Merci pour votre inscription sur la plateforme AgriLoc. Voici votre code de vérification à 6 chiffres :</p>
-                  <div style="margin: 20px 0; padding: 16px; background-color: #EDF7F0; border: 1px solid #BBF7D0; border-radius: 12px; text-align: center;">
-                    <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1B6A2E; font-family: monospace;">%s</span>
-                  </div>
-                  <p>Vous pouvez également confirmer votre compte en cliquant sur le bouton ci-dessous :</p>
-                  <p style="margin: 20px 0;">
-                    <a href="%s" style="background-color: #1B6A2E; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
-                      Vérifier mon adresse e-mail
-                    </a>
-                  </p>
-                  <p style="font-size: 12px; color: #6b7280; margin-top: 24px;">
-                    Ce code expirera dans 24 heures. Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet e-mail.
-                  </p>
-                </div>
-                """.formatted(recipientName, code, verificationLink);
+                <!DOCTYPE html>
+                <html lang="fr">
+                <head>
+                  <meta charset="UTF-8" />
+                  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                  <title>Vérification AgriLoc</title>
+                </head>
+                <body style="margin: 0; padding: 0; background-color: #F6F7F2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827;">
+                  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background-color: #F6F7F2; padding: 32px 16px;">
+                    <tr>
+                      <td align="center">
+                        <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width: 560px; background-color: #FFFFFF; border-radius: 18px; border: 1px solid #E5E7EB; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.04);">
+                          <!-- Header Banner -->
+                          <tr>
+                            <td style="background-color: #1B6B3A; background: linear-gradient(135deg, #1F6F3D 0%%, #144726 100%%); padding: 28px 32px; text-align: left;">
+                              <table role="presentation" width="100%%" cellspacing="0" cellpadding="0">
+                                <tr>
+                                  <td>
+                                    <span style="display: inline-block; background-color: rgba(255,255,255,0.14); color: #FDE68A; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);">
+                                      Vérification de compte
+                                    </span>
+                                    <h1 style="margin: 14px 0 4px 0; color: #FFFFFF; font-size: 26px; font-weight: 800; letter-spacing: -0.4px;">
+                                      AgriLoc
+                                    </h1>
+                                    <p style="margin: 0; color: #D1FAE5; font-size: 13px;">
+                                      Plateforme de location de matériel agricole
+                                    </p>
+                                  </td>
+                                </tr>
+                              </table>
+                            </td>
+                          </tr>
+
+                          <!-- Body -->
+                          <tr>
+                            <td style="padding: 32px;">
+                              <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #111827;">
+                                Bonjour %s 👋
+                              </p>
+                              <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #4B5563;">
+                                Merci de rejoindre <strong style="color: #1B6B3A;">AgriLoc</strong> ! Pour activer votre compte et accéder à la plateforme, saisissez le code de vérification ci-dessous :
+                              </p>
+
+                              <!-- OTP Code Box -->
+                              <div style="background-color: #EDF7F0; border: 1.5px dashed #1B6B3A; border-radius: 14px; padding: 22px 16px; text-align: center; margin-bottom: 24px;">
+                                <div style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #15803D; margin-bottom: 10px;">
+                                  Votre code à 6 chiffres
+                                </div>
+                                <div style="font-family: 'Courier New', Courier, monospace; font-size: 36px; font-weight: 800; letter-spacing: 10px; color: #14532D; line-height: 1.1;">
+                                  %s
+                                </div>
+                              </div>
+
+                              <!-- CTA Button -->
+                              <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="margin-bottom: 24px;">
+                                <tr>
+                                  <td align="center">
+                                    <a href="%s" style="display: inline-block; background-color: #1B6B3A; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 13px 28px; border-radius: 10px;">
+                                      Vérifier automatiquement en 1 clic →
+                                    </a>
+                                  </td>
+                                </tr>
+                              </table>
+
+                              <!-- Security Note -->
+                              <div style="background-color: #FDF8EC; border: 1px solid #F3E3BD; border-radius: 12px; padding: 14px 16px; font-size: 12px; line-height: 1.5; color: #78350F;">
+                                ⏳ Ce code est valable pendant <strong>24 heures</strong>. Ne le partagez avec personne. Si vous n'êtes pas à l'origine de cette inscription, ignorez simplement cet e-mail.
+                              </div>
+                            </td>
+                          </tr>
+
+                          <!-- Footer -->
+                          <tr>
+                            <td style="background-color: #F9FAFB; border-top: 1px solid #E5E7EB; padding: 18px 32px; text-align: center;">
+                              <p style="margin: 0 0 6px 0; font-size: 12px; color: #6B7280;">
+                                © 2025 <strong>AgriLoc</strong> · Machinery sharing for farmers
+                              </p>
+                              <p style="margin: 0; font-size: 11px; color: #9CA3AF; word-break: break-all;">
+                                Lien direct : <a href="%s" style="color: #1B6B3A; text-decoration: underline;">%s</a>
+                              </p>
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                  </table>
+                </body>
+                </html>
+                """.formatted(recipientName, code, verificationLink, verificationLink, verificationLink);
 
         String sender = resolveFromAddress();
 
