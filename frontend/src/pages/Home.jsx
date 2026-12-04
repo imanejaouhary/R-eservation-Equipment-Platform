@@ -402,9 +402,9 @@ export default function Home() {
   }
 
   const categoryCounts = useMemo(() => {
-    const base = availableOnly
-      ? equipments.filter((e) => e.isAvailable !== false)
-      : equipments
+    const base = equipments.filter(
+      (e) => isEquipmentApproved(e.id) && e.isAvailable !== false && !isEquipmentBooked(e.id)
+    )
     const counts = { ALL: base.length }
     for (const eq of base) {
       if (eq.category) {
@@ -412,7 +412,7 @@ export default function Home() {
       }
     }
     return counts
-  }, [equipments, availableOnly])
+  }, [equipments])
 
   const filtered = useMemo(() => {
     let base = equipments.filter((e) => isEquipmentApproved(e.id))
