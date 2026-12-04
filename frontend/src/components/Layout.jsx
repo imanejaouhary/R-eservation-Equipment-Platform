@@ -68,32 +68,34 @@ export default function Layout({ children }) {
             />
           </Link>
 
-          {/* Center Nav */}
-          <nav className="hidden md:flex items-center gap-1 text-sm font-medium">
-            {navItems.map((item) =>
-              item.type === 'link' ? (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`px-3.5 py-1.5 rounded-lg transition-colors ${
-                    isActive(item.to)
-                      ? 'bg-[#EDF7F0] text-[#1B6B3A] font-semibold'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="px-3.5 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100/70 transition-colors"
-                >
-                  {item.label}
-                </a>
-              )
-            )}
-          </nav>
+          {/* Center Pill Nav */}
+          {navItems.length > 0 && (
+            <nav className="hidden md:flex items-center gap-1 p-1 rounded-full bg-gray-100/90 dark:bg-[#0D1411] border border-gray-200/80 dark:border-white/[0.08] text-[13px] font-medium">
+              {navItems.map((item) =>
+                item.type === 'link' ? (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`px-4 py-1.5 rounded-full transition-all ${
+                      isActive(item.to)
+                        ? 'bg-white dark:bg-[#222E28] text-gray-900 dark:text-white font-semibold shadow-xs'
+                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="px-4 py-1.5 rounded-full text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all"
+                  >
+                    {item.label}
+                  </a>
+                )
+              )}
+            </nav>
+          )}
 
           {/* Right Actions */}
           <div className="flex items-center gap-2.5">
