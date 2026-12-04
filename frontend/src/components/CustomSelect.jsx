@@ -17,6 +17,7 @@ export default function CustomSelect({
   id,
 }) {
   const [open, setOpen] = useState(false)
+  const [alignRight, setAlignRight] = useState(false)
   const containerRef = useRef(null)
 
   const selectedOption = options.find((opt) => String(opt.value) === String(value))
@@ -51,7 +52,14 @@ export default function CustomSelect({
         id={id}
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setOpen((prev) => !prev)}
+        onClick={() => {
+          if (disabled) return
+          if (!open && containerRef.current) {
+            const rect = containerRef.current.getBoundingClientRect()
+            setAlignRight(rect.left > window.innerWidth / 2)
+          }
+          setOpen((prev) => !prev)
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         className={`${triggerStyles} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
@@ -74,7 +82,7 @@ export default function CustomSelect({
       {open && (
         <ul
           role="listbox"
-          className={`absolute left-0 right-0 min-w-[190px] mt-1.5 max-h-64 overflow-y-auto z-50 rounded-lg border border-gray-200 dark:border-white/15 bg-white dark:bg-[#131D17] shadow-xl py-1 ${menuClassName}`}
+          className={`absolute ${alignRight ? 'right-0' : 'left-0'} w-max min-w-full max-w-[280px] mt-1.5 max-h-64 overflow-y-auto z-50 rounded-lg border border-gray-200 dark:border-white/15 bg-white dark:bg-[#131D17] shadow-xl py-1 ${menuClassName}`}
         >
           {options.map((opt) => {
             const isSelected = String(opt.value) === String(value)
@@ -94,7 +102,7 @@ export default function CustomSelect({
                       : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06]'
                   }`}
                 >
-                  <span className="truncate">{opt.label}</span>
+                  <span className="whitespace-nowrap">{opt.label}</span>
                   {isSelected && (
                     <Check
                       size={14}
