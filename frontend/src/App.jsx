@@ -30,6 +30,7 @@ import AgencyDashboardPage from './pages/AgencyDashboardPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminAccessPage from './pages/AdminAccessPage';
 import AdminLoginPage from './pages/AdminLoginPage';
+import AdminTokenGatePage from './pages/AdminTokenGatePage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import { getDashboardPathForRole } from './utils/roleRoutes';
@@ -187,6 +188,7 @@ export default function App() {
               }
             />
             <Route path="/admin" element={<AdminAccessPage />} />
+            <Route path="/agriloc-adm-9f3k7x2m" element={<AdminTokenGatePage />} />
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route
               path="/admin/users"
