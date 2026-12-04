@@ -62,6 +62,12 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", message));
     }
 
+    @PostMapping("/verify-code")
+    public ResponseEntity<Map<String, String>> verifyCode(@RequestBody Map<String, String> body) {
+        String message = emailService.verifyEmailCode(body.get("email"), body.get("code"));
+        return ResponseEntity.ok(Map.of("message", message));
+    }
+
     @PostMapping("/resend-verification")
     public ResponseEntity<Map<String, String>> resendVerification(@Valid @RequestBody ResendVerificationRequest body) {
         String message = emailService.resendVerificationEmail(body.getEmail());

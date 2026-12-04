@@ -15,7 +15,8 @@ import {
   Circle,
   ShieldCheck,
 } from 'lucide-react';
-import { registerUser, resendVerification } from '../api/userApi';
+import { registerUser, resendVerification, verifyEmailCode } from '../api/userApi';
+import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardPathForRole } from '../utils/roleRoutes';
 import AgencyRegistrationSteps from '../components/AgencyRegistrationSteps';
@@ -92,8 +93,12 @@ export default function RegisterPage() {
   const [resendLoading, setResendLoading] = useState(false);
   const [resendMessage, setResendMessage] = useState('');
   const [resendError, setResendError] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifySuccess, setVerifySuccess] = useState('');
 
   const { currentUser, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
 
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
@@ -232,11 +237,13 @@ export default function RegisterPage() {
         setStep('emailSent');
         setResendMessage('');
         setResendError('');
+        toast.success(`Verification code sent to ${formData.email.trim()}!`);
       } catch (err) {
         const msg =
           err.response?.data?.message ||
           'Registration failed. Please check that the username and email are available.';
         setError(msg);
+        toast.error(msg);
       } finally {
         setLoading(false);
       }
@@ -253,13 +260,44 @@ export default function RegisterPage() {
 
     try {
       const res = await resendVerification(emailSent);
-      setResendMessage(res?.data?.message || 'Verification email resent successfully.');
+      const msg = res?.data?.message || 'Verification code resent successfully.';
+      setResendMessage(msg);
+      toast.success(msg);
     } catch (err) {
-      setResendError(err?.response?.data?.message || 'Failed to resend verification email.');
+      const msg = err?.response?.data?.message || 'Failed to resend verification code.';
+      setResendError(msg);
+      toast.error(msg);
     } finally {
       setResendLoading(false);
     }
   }, [emailSent]);
+
+  const handleVerifyCode = useCallback(
+    async (e) => {
+      e.preventDefault();
+      if (!emailSent || otpCode.trim().length < 6) {
+        setResendError('Please enter the 6-digit verification code sent to your email.');
+        return;
+      }
+      setVerifyLoading(true);
+      setResendError('');
+      setResendMessage('');
+      try {
+        const res = await verifyEmailCode({ email: emailSent, code: otpCode.trim() });
+        const msg = res?.data?.message || 'Email verified successfully! Redirecting to login...';
+        setVerifySuccess(msg);
+        toast.success(msg);
+        setTimeout(() => navigate('/login'), 1500);
+      } catch (err) {
+        const msg = err?.response?.data?.message || 'Invalid or expired verification code.';
+        setResendError(msg);
+        toast.error(msg);
+      } finally {
+        setVerifyLoading(false);
+      }
+    },
+    [emailSent, otpCode, navigate]
+  );
 
   const inputClass =
     'w-full h-10 pl-10 pr-2 rounded-md border border-gray-300 bg-white text-gray-900 caret-[#1F6B3A] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 transition-all';
@@ -355,12 +393,12 @@ export default function RegisterPage() {
               </div>
 
               <h2 className="font-display text-xl font-extrabold text-gray-900 mb-2">
-                Check your email
+                Verify your email
               </h2>
 
-              <p className="text-sm text-gray-600 mb-3">
-                We sent a verification link to <strong className="text-gray-900">{emailSent}</strong>.
-                Please check your inbox and verify your email address before signing in.
+              <p className="text-sm text-gray-600 mb-4">
+                We sent a 6-digit verification code to <strong className="text-gray-900">{emailSent}</strong>.
+                Enter the code below to activate your account.
               </p>
 
               {registeredRole === 'AGENCY' && (
@@ -369,6 +407,13 @@ export default function RegisterPage() {
                   <strong>Pending verification</strong>. Email verification activates your login,
                   while professional verification is reviewed separately by an administrator.
                 </p>
+              )}
+
+              {verifySuccess && (
+                <div className="w-full mb-3 flex items-start gap-2 p-3 rounded-xl bg-[#f0fdf4] border border-green-200 text-[#15803d] text-xs text-left">
+                  <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>{verifySuccess}</span>
+                </div>
               )}
 
               {resendMessage && (
@@ -385,13 +430,32 @@ export default function RegisterPage() {
                 </div>
               )}
 
+              <form onSubmit={handleVerifyCode} className="w-full space-y-3 mb-3">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="000000"
+                  className="w-full h-12 rounded-xl border border-gray-300 bg-white text-gray-900 text-center font-mono text-2xl font-bold tracking-[0.4em] focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/20"
+                />
+                <button
+                  type="submit"
+                  disabled={verifyLoading || otpCode.length < 6 || !!verifySuccess}
+                  className="w-full h-11 bg-[#1B6A2E] hover:bg-[#15572F] text-white font-semibold rounded-xl disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-shadow cursor-pointer"
+                >
+                  {verifyLoading ? 'Verifying...' : 'Verify & Activate Account'}
+                </button>
+              </form>
+
               <button
                 type="button"
                 disabled={resendLoading}
                 onClick={handleResendVerification}
-                className="w-full h-11 bg-[#1B6A2E] hover:bg-[#15572F] text-white font-semibold rounded-xl disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-shadow"
+                className="w-full h-10 border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold rounded-xl disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                {resendLoading ? 'Sending...' : 'Resend verification email'}
+                {resendLoading ? 'Sending...' : 'Resend verification code'}
               </button>
 
               <Link to="/login" className="mt-4 text-sm text-[#1B6A2E] hover:underline font-medium">

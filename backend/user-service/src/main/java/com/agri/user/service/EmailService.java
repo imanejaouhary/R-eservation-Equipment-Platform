@@ -49,7 +49,7 @@ public class EmailService {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
-    @Value("${spring.mail.properties.mail.smtp.auth:true}")
+    @Value("${spring.mail.properties.mail.smtp.auth:false}")
     private boolean smtpAuth;
 
     public EmailService(JavaMailSender mailSender,
@@ -104,14 +104,49 @@ public class EmailService {
         return "Email vérifié avec succès.";
     }
 
+    @Transactional
+    public String verifyEmailCode(String email, String code) {
+        if (email == null || email.isBlank() || code == null || code.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email et code de vérification requis.");
+        }
+        String trimmed = email.trim();
+        User user = userRepository.findByEmailIgnoreCase(trimmed)
+                .or(() -> userRepository.findByUsernameIgnoreCase(trimmed))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable."));
+
+        if (user.isEmailVerified()) {
+            return "Email déjà vérifié.";
+        }
+
+        EmailVerificationToken ev = tokenRepository
+                .findTopByUserAndCodeOrderByCreatedAtDesc(user, code.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Code de vérification invalide."));
+
+        if (ev.isUsed()) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Ce code a déjà été utilisé.");
+        }
+        if (ev.getExpiryDate().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.GONE, "Ce code a expiré. Demandez un nouveau code.");
+        }
+
+        user.setEmailVerified(true);
+        userRepository.save(user);
+
+        ev.setUsed(true);
+        tokenRepository.save(ev);
+        return "Email vérifié avec succès ! Vous pouvez maintenant vous connecter.";
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public String resendVerificationEmail(String email) {
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email requis.");
         }
-        Optional<User> optUser = userRepository.findByEmailIgnoreCase(email.trim());
+        String trimmed = email.trim();
+        Optional<User> optUser = userRepository.findByEmailIgnoreCase(trimmed)
+                .or(() -> userRepository.findByUsernameIgnoreCase(trimmed));
         if (optUser.isEmpty()) {
-            return "Si un compte existe, un email de vérification a été envoyé.";
+            return "Si un compte existe, un code de vérification a été envoyé.";
         }
         User user = optUser.get();
         if (user.isEmailVerified()) {
@@ -123,17 +158,24 @@ public class EmailService {
             if (since.getSeconds() < 60) {
                 throw new ResponseStatusException(
                         HttpStatus.TOO_MANY_REQUESTS,
-                        "Veuillez attendre " + (60 - since.getSeconds()) + " secondes avant de demander un nouveau mail.");
+                        "Veuillez attendre " + (60 - since.getSeconds()) + " secondes avant de demander un nouveau code.");
             }
         }
         invalidateOldTokens(user);
         EmailVerificationToken newToken = EmailVerificationToken.create(user, 24);
         tokenRepository.save(newToken);
-        sendVerificationEmail(user, newToken.getToken());
-        return "Un email de vérification a été envoyé à " + user.getEmail() + ".";
+        sendVerificationEmail(user, newToken.getToken(), newToken.getCode());
+        return "Un nouveau code de vérification a été envoyé à " + user.getEmail() + ".";
     }
 
     public void sendVerificationEmail(User user, String token) {
+        String code = tokenRepository.findByToken(token)
+                .map(EmailVerificationToken::getCode)
+                .orElse("");
+        sendVerificationEmail(user, token, code);
+    }
+
+    public void sendVerificationEmail(User user, String token, String code) {
         validateSmtpConfiguration();
 
         String baseUrl = (frontendUrl != null && frontendUrl.endsWith("/"))
@@ -148,19 +190,21 @@ public class EmailService {
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1f2937;">
                   <h2 style="color: #1B6A2E;">Bienvenue sur AgriLoc !</h2>
                   <p>Bonjour %s,</p>
-                  <p>Merci pour votre inscription sur la plateforme AgriLoc. Pour activer votre compte, veuillez confirmer votre adresse e-mail en cliquant sur le bouton ci-dessous :</p>
-                  <p style="margin: 24px 0;">
+                  <p>Merci pour votre inscription sur la plateforme AgriLoc. Voici votre code de vérification à 6 chiffres :</p>
+                  <div style="margin: 20px 0; padding: 16px; background-color: #EDF7F0; border: 1px solid #BBF7D0; border-radius: 12px; text-align: center;">
+                    <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1B6A2E; font-family: monospace;">%s</span>
+                  </div>
+                  <p>Vous pouvez également confirmer votre compte en cliquant sur le bouton ci-dessous :</p>
+                  <p style="margin: 20px 0;">
                     <a href="%s" style="background-color: #1B6A2E; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
                       Vérifier mon adresse e-mail
                     </a>
                   </p>
-                  <p>Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur :</p>
-                  <p style="word-break: break-all; color: #1B6A2E;">%s</p>
                   <p style="font-size: 12px; color: #6b7280; margin-top: 24px;">
-                    Ce lien expirera dans 24 heures. Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet e-mail.
+                    Ce code expirera dans 24 heures. Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet e-mail.
                   </p>
                 </div>
-                """.formatted(recipientName, verificationLink, verificationLink);
+                """.formatted(recipientName, code, verificationLink);
 
         String sender = resolveFromAddress();
 
@@ -169,13 +213,15 @@ public class EmailService {
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
             helper.setFrom(sender);
             helper.setTo(user.getEmail());
-            helper.setSubject("AgriLoc - Vérifiez votre adresse e-mail");
+            helper.setSubject(code != null && !code.isBlank()
+                    ? "AgriLoc - Code de vérification : " + code
+                    : "AgriLoc - Vérifiez votre adresse e-mail");
             helper.setText(htmlContent, true);
             mailSender.send(mimeMessage);
             log.info("E-mail de vérification envoyé à {} via {}:{}", user.getEmail(), mailHost, mailPort);
         } catch (MailException | MessagingException e) {
-            log.error("Échec de l'envoi SMTP de l'e-mail de vérification à {} via {}:{} (smtpAuth={}, usernameSet={}) : {}",
-                    user.getEmail(), mailHost, mailPort, smtpAuth, !isBlank(mailUsername), e.getMessage(), e);
+            log.error("Échec de l'envoi SMTP de l'e-mail de vérification à {} via {}:{} : {}",
+                    user.getEmail(), mailHost, mailPort, e.getMessage(), e);
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Impossible d'envoyer l'e-mail de vérification : " + e.getMessage());
@@ -184,14 +230,11 @@ public class EmailService {
 
     private void validateSmtpConfiguration() {
         if (isBlank(mailHost) || mailPort <= 0) {
-            log.error("Configuration SMTP invalide : MAIL_HOST='{}', MAIL_PORT={}", mailHost, mailPort);
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Configuration SMTP incomplète (MAIL_HOST ou MAIL_PORT manquant).");
         }
         if (smtpAuth && (isBlank(mailUsername) || isBlank(mailPassword))) {
-            log.error("Identifiants SMTP manquants pour {}:{} (MAIL_USERNAME vide={}, MAIL_PASSWORD vide={})",
-                    mailHost, mailPort, isBlank(mailUsername), isBlank(mailPassword));
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Configuration SMTP incomplète : identifiants MAIL_USERNAME / MAIL_PASSWORD manquants.");

@@ -14,6 +14,9 @@ export const loginUser = ({ username, password }) =>
 export const verifyEmail = (token) =>
   axiosClient.get(`/users/verify-email?token=${encodeURIComponent(token)}`);
 
+export const verifyEmailCode = ({ email, code }) =>
+  axiosClient.post("/users/verify-code", { email, code });
+
 export const resendVerification = (email) =>
   axiosClient.post("/users/resend-verification", { email });
 

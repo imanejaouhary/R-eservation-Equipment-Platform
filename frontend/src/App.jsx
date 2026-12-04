@@ -1,6 +1,7 @@
 import { Component } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ThemeProvider } from './context/ThemeContext'
+import { Toaster } from 'sonner'
+import { ThemeProvider, useTheme } from './context/ThemeContext'
 import Home from './pages/Home'
 import EquipmentDetail from './pages/EquipmentDetail'
 import MyReservations from './pages/MyReservations'
@@ -258,6 +259,12 @@ export default function App() {
           </Routes>
         </ErrorBoundary>
       </BrowserRouter>
+      <ThemedToaster />
     </ThemeProvider>
   )
+}
+
+function ThemedToaster() {
+  const { theme } = useTheme()
+  return <Toaster richColors position="top-right" theme={theme} closeButton />
 }

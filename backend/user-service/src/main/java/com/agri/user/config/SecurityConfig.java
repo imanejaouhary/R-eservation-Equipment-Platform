@@ -48,6 +48,7 @@ public class SecurityConfig {
                         "/api/users",
                         "/api/users/register",
                         "/api/users/login",
+                        "/api/users/verify-code",
                         "/api/users/resend-verification",
                         "/api/users/admin/verify-access-code",
                         "/api/users/admin/login").permitAll()
