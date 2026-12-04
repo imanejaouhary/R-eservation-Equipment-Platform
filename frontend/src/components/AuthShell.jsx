@@ -4,7 +4,7 @@ import {
   Sun,
   Moon,
   ArrowUpRight,
-  ChevronDown,
+  ChevronsDown,
   ShieldCheck,
   CalendarCheck,
   Tractor,
@@ -136,16 +136,24 @@ export default function AuthShell({
             </div>
           </div>
 
-          {/* Bottom Scroll Cue */}
-          <div className="relative z-10 flex items-center justify-between text-[11px] text-white/60">
-            <span>AgriLoc Equipment Network</span>
+          {/* Prominent Bottom Scroll Cue */}
+          <div className="relative z-10 flex justify-center pt-4">
             <button
               type="button"
               onClick={() => scrollToSection('landing-how')}
-              className="inline-flex items-center gap-1.5 text-white/80 hover:text-white transition-colors cursor-pointer"
+              className="group w-full max-w-md flex items-center justify-between gap-4 px-5 py-3.5 rounded-md bg-black/45 hover:bg-black/65 border border-white/25 hover:border-emerald-400/60 backdrop-blur-sm transition-all cursor-pointer text-left"
             >
-              <span>Scroll to explore</span>
-              <ChevronDown size={14} className="animate-bounce" />
+              <div>
+                <div className="text-sm sm:text-base font-bold text-white tracking-tight">
+                  Scroll down to explore AgriLoc
+                </div>
+                <div className="text-xs text-emerald-300/90 mt-0.5">
+                  How it works · Available fleet · Insurance guarantee
+                </div>
+              </div>
+              <div className="w-10 h-10 rounded-md bg-[#1B6B3A] group-hover:bg-emerald-600 text-white flex items-center justify-center shrink-0 transition-colors">
+                <ChevronsDown size={20} className="animate-bounce" />
+              </div>
             </button>
           </div>
         </section>
