@@ -155,7 +155,7 @@ export default function MyPayments() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/explore')}
             className="bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors cursor-pointer self-start sm:self-auto"
           >
             + New booking
@@ -192,7 +192,7 @@ export default function MyPayments() {
             </p>
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/explore')}
               className="bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition-colors cursor-pointer"
             >
               Explore machines
