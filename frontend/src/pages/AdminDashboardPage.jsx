@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
   Users,
-  Tractor,
+  MessageSquareWarning,
   Calendar,
   CreditCard,
   ArrowRight,
@@ -15,7 +15,7 @@ import {
 import Layout from '../components/Layout';
 import DashboardSlot from '../components/DashboardSlot';
 import { getAllUsers, verifyAdminSession } from '../api/userApi';
-import { equipmentApi } from '../api/equipmentApi';
+import { getStoredReclamations } from './AdminReclamationsPage';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes';
 
@@ -23,41 +23,23 @@ export default function AdminDashboardPage() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
-  const [equipmentCount, setEquipmentCount] = useState(null);
+  const [reclamations, setReclamations] = useState(getStoredReclamations);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const loadAdminOverview = async () => {
     setLoading(true);
     setError('');
+    setReclamations(getStoredReclamations());
     try {
       await verifyAdminSession();
-      const [usersRes, equipRes] = await Promise.allSettled([
-        getAllUsers(),
-        equipmentApi.getEquipments({ size: 1 }),
-      ]);
-
-      if (usersRes.status === 'fulfilled') {
-        const list = Array.isArray(usersRes.value?.data)
-          ? usersRes.value.data
-          : Array.isArray(usersRes.value)
-            ? usersRes.value
-            : [];
-        setUsers(list);
-      } else {
-        setError(
-          usersRes.reason?.response?.data?.message || 'Unable to load users overview.'
-        );
-      }
-
-      if (equipRes.status === 'fulfilled') {
-        const count =
-          equipRes.value?.data?.totalElements ??
-          (Array.isArray(equipRes.value?.data) ? equipRes.value.data.length : 0);
-        setEquipmentCount(count);
-      } else {
-        setEquipmentCount(null);
-      }
+      const usersRes = await getAllUsers();
+      const list = Array.isArray(usersRes?.data)
+        ? usersRes.data
+        : Array.isArray(usersRes)
+          ? usersRes
+          : [];
+      setUsers(list);
     } catch (err) {
       const status = err?.response?.status;
       if (status === 401) {
@@ -121,11 +103,11 @@ export default function AdminDashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
-              to="/equipments/manage"
+              to="/admin/reclamations"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
             >
-              <Tractor className="w-3.5 h-3.5" />
-              Manage equipments
+              <MessageSquareWarning className="w-3.5 h-3.5" />
+              Reclamations
             </Link>
             <button
               type="button"
@@ -189,12 +171,14 @@ export default function AdminDashboardPage() {
 
           <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
             <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-              Catalog equipments
+              Open reclamations
             </p>
-            <p className="font-display text-2xl font-extrabold text-gray-900 dark:text-white mt-1">
-              {equipmentCount === null ? '—' : equipmentCount}
+            <p className="font-display text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">
+              {reclamations.filter((r) => r.status === 'OPEN' || r.status === 'IN_REVIEW').length}
             </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Equipment service live count</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Disputes &amp; reports awaiting review
+            </p>
           </div>
         </div>
 
@@ -273,30 +257,45 @@ export default function AdminDashboardPage() {
             )}
           </DashboardSlot>
 
-          {/* [INTEGRATION SLOT: Admin Equipment Moderation] */}
+          {/* [INTEGRATION SLOT: Reclamations & Disputes] */}
           <DashboardSlot
-            title="Equipment moderation"
-            subtitle="Supervise agency listings and availability"
-            moduleTag="Equipment module"
-            icon={Tractor}
+            title="Reclamations & disputes"
+            subtitle="Recent user and agency reports requiring review"
+            moduleTag="Moderation"
+            icon={MessageSquareWarning}
             action={
               <Link
-                to="/equipments/manage"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6A2E] hover:underline"
+                to="/admin/reclamations"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6A2E] dark:text-emerald-400 hover:underline"
               >
                 Open <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             }
           >
-            <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4 space-y-3">
-              <p className="text-xs text-gray-600 dark:text-gray-300">
-                Reserved integration zone for admin equipment approval, category stats, and moderation actions.
-              </p>
+            <div className="space-y-3">
+              {reclamations.slice(0, 2).map((rec) => (
+                <div
+                  key={rec.id}
+                  className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-gray-500 dark:text-gray-400">
+                      {rec.id}
+                    </span>
+                    <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                      {rec.status}
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-gray-900 dark:text-white mt-1 truncate">
+                    {rec.subject}
+                  </p>
+                </div>
+              ))}
               <Link
-                to="/equipments/manage"
+                to="/admin/reclamations"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#16532D] hover:bg-[#124425] text-white text-xs font-semibold transition-colors"
               >
-                Inspect equipments
+                Review reclamations
               </Link>
             </div>
           </DashboardSlot>

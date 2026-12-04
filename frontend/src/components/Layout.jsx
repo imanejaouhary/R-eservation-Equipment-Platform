@@ -40,7 +40,7 @@ export default function Layout({ children }) {
       return [
         { type: 'link', to: '/admin/dashboard', label: 'Admin Dashboard' },
         { type: 'link', to: '/admin/users', label: 'Users' },
-        { type: 'link', to: '/equipments/manage', label: 'Equipments' },
+        { type: 'link', to: '/admin/reclamations', label: 'Reclamations' },
       ]
     }
     if (role === 'AGENCY') {
