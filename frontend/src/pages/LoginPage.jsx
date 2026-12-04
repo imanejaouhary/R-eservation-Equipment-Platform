@@ -135,7 +135,7 @@ export default function LoginPage() {
   };
 
   const inputClass =
-    'w-full h-11 pl-10 pr-11 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white placeholder:text-gray-400 shadow-2xs focus:outline-none focus:border-[#1B6B3A] focus:ring-4 focus:ring-[#1B6B3A]/10 transition-all';
+    'w-full h-11 pl-10 pr-11 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/15 transition-all';
 
   return (
     <AuthShell
@@ -288,7 +288,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-[#1B6B3A] hover:bg-[#15572F] active:scale-[0.99] text-white text-sm font-semibold rounded-xl disabled:opacity-60 flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
+            className="w-full h-11 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-sm font-semibold rounded-lg disabled:opacity-60 flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {loading ? (
               <>
@@ -313,7 +313,7 @@ export default function LoginPage() {
 
           <button
             type="button"
-            className="w-full h-11 flex items-center justify-center gap-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:bg-gray-50 dark:hover:bg-white/[0.06] text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
+            className="w-full h-11 flex items-center justify-center gap-2.5 border border-gray-300 dark:border-white/15 bg-white dark:bg-white/[0.03] hover:bg-gray-50 dark:hover:bg-white/[0.06] text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path

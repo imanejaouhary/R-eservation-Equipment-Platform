@@ -297,7 +297,7 @@ export default function RegisterPage() {
   const isAgency = formData.role === 'AGENCY';
 
   const inputClass =
-    'w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white placeholder:text-gray-400 shadow-2xs focus:outline-none focus:border-[#1B6B3A] focus:ring-4 focus:ring-[#1B6B3A]/10 transition-all';
+    'w-full h-10 pl-9 pr-3 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/15 transition-all';
   const labelClass = 'block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1';
 
   return (
@@ -307,13 +307,11 @@ export default function RegisterPage() {
           ? 'Turn idle machinery into steady farm revenue.'
           : 'Get the right equipment in your field, on schedule.'
       }
-      quote={
+      subtitle={
         isAgency
-          ? '“Listing our 6 tractors and combine on AgriLoc filled every quiet week between harvests. Payments arrive like clockwork.”'
-          : '“No more calling ten neighbors during peak harvest. I check live availability, book with insurance, and get back to work.”'
+          ? 'List your fleet, receive verified bookings, and track payouts with full breakdown protection.'
+          : 'Check live availability, book with insurance included, and keep every harvest moving.'
       }
-      author={isAgency ? 'SARL Beauce Agri' : 'Lucie Bernard'}
-      authorRole={isAgency ? 'Verified Fleet Partner · Bonneval' : 'Organic Grower · Mainvilliers'}
       topRightText="Already have an account?"
       topRightLink="/login"
       topRightLabel="Sign in"
@@ -432,14 +430,14 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Linear/Stripe-style Segmented Control */}
-            <div className="p-1 bg-gray-100 dark:bg-white/[0.05] rounded-xl grid grid-cols-2 gap-1">
+            <div className="p-1 bg-gray-100 dark:bg-white/[0.05] rounded-lg grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => {
                   setError('');
                   setFormData((prev) => ({ ...prev, role: 'USER' }));
                 }}
-                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   formData.role === 'USER'
                     ? 'bg-white dark:bg-[#15221B] text-gray-900 dark:text-white shadow-xs'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
@@ -455,7 +453,7 @@ export default function RegisterPage() {
                   setError('');
                   setFormData((prev) => ({ ...prev, role: 'AGENCY' }));
                 }}
-                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   formData.role === 'AGENCY'
                     ? 'bg-white dark:bg-[#15221B] text-gray-900 dark:text-white shadow-xs'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
@@ -666,7 +664,7 @@ export default function RegisterPage() {
                     !formData.password ||
                     !formData.confirmPassword
                   }
-                  className="w-full h-11 bg-[#1B6B3A] hover:bg-[#15572F] active:scale-[0.99] text-white text-sm font-semibold rounded-xl disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
+                  className="w-full h-11 bg-[#1B6B3A] hover:bg-[#15572F] text-white text-sm font-semibold rounded-lg disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   {loading ? (
                     <>
