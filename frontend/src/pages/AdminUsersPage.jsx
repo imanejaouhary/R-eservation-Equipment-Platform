@@ -249,7 +249,7 @@ export default function AdminUsersPage() {
   return (
     <Layout>
       <div className="py-7">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
           {/* Clean Header */}
           <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-200 dark:border-white/10">
             <div>
@@ -382,13 +382,11 @@ export default function AdminUsersPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-gray-50 dark:bg-white/[0.03] border-b border-gray-200 dark:border-white/10 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    <th className="py-3.5 px-5">ID</th>
-                    <th className="py-3.5 px-5">User</th>
-                    <th className="py-3.5 px-5">Username</th>
-                    <th className="py-3.5 px-5">Email</th>
-                    <th className="py-3.5 px-5">Status</th>
-                    <th className="py-3.5 px-5">Role</th>
-                    <th className="py-3.5 px-5 text-right">Actions</th>
+                    <th className="py-3 px-4">User</th>
+                    <th className="py-3 px-4">Email</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-white/10 text-sm">
@@ -398,46 +396,45 @@ export default function AdminUsersPage() {
                     const fullName =
                       [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username;
                     return (
-                      <tr key={user.id} className="hover:bg-gray-50/70 transition-colors">
-                        <td className="py-4 px-5 text-xs font-semibold text-gray-500">
-                          #{user.id}
-                        </td>
-                        <td className="py-4 px-5">
+                      <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors">
+                        <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-[#EDF7F0] text-[#1B6A2E] border border-green-200 font-bold text-xs flex items-center justify-center uppercase shrink-0">
+                            <div className="w-9 h-9 rounded-lg bg-[#EDF7F0] dark:bg-emerald-950/60 text-[#1B6A2E] dark:text-emerald-400 border border-green-200 dark:border-emerald-800 font-bold text-xs flex items-center justify-center uppercase shrink-0">
                               {getInitials(user)}
                             </div>
-                            <div className="font-semibold text-gray-900 whitespace-nowrap">
-                              {fullName}
-                              {isSelf && (
-                                <span className="ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                                  You
-                                </span>
-                              )}
+                            <div className="min-w-0">
+                              <div className="font-semibold text-gray-900 dark:text-white whitespace-nowrap flex items-center gap-2">
+                                <span>{fullName}</span>
+                                {isSelf && (
+                                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">
+                                    You
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                #{user.id} · @{user.username}
+                              </div>
                             </div>
                           </div>
                         </td>
-                        <td className="py-4 px-5 text-gray-700 font-medium whitespace-nowrap">
-                          @{user.username}
-                        </td>
-                        <td className="py-4 px-5 text-gray-600 whitespace-nowrap">{user.email}</td>
-                        <td className="py-4 px-5 whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">{user.email}</td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
                           {isVerified ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EDF7F0] text-[#1B6A2E]">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-[#EDF7F0] dark:bg-emerald-950/60 text-[#1B6A2E] dark:text-emerald-400 border border-green-200/70 dark:border-emerald-800/70">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Verified
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                               <Clock className="w-3.5 h-3.5" />
                               Pending
                             </span>
                           )}
                         </td>
-                        <td className="py-4 px-5">
-                          <div className="flex flex-col gap-1 items-start">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
                             <span
-                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${roleBadgeClass(
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold border ${roleBadgeClass(
                                 user.role
                               )}`}
                             >
@@ -445,7 +442,7 @@ export default function AdminUsersPage() {
                             </span>
                             {user.role === 'AGENCY' && (
                               <span
-                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                                className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
                                   user.agencyVerificationStatus === 'VERIFIED'
                                     ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                                     : user.agencyVerificationStatus === 'SUSPENDED'
@@ -458,8 +455,8 @@ export default function AdminUsersPage() {
                             )}
                           </div>
                         </td>
-                        <td className="py-4 px-5 text-right">
-                          <div className="inline-flex items-center justify-end gap-2 flex-wrap">
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
                             {user.role === 'AGENCY' && isCurrentUserAdmin && (
                               <>
                                 {(user.agencyVerificationStatus || 'PENDING') === 'PENDING' && (
@@ -467,7 +464,7 @@ export default function AdminUsersPage() {
                                     type="button"
                                     disabled={busyId === user.id}
                                     onClick={() => requestAgencyStatusChange(user, 'VERIFIED', 'Approve')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#1B6A2E] hover:bg-[#15572F] disabled:opacity-50 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#16532D] hover:bg-[#124425] disabled:opacity-50 transition-colors cursor-pointer"
                                   >
                                     Approve
                                   </button>
@@ -477,7 +474,7 @@ export default function AdminUsersPage() {
                                     type="button"
                                     disabled={busyId === user.id}
                                     onClick={() => requestAgencyStatusChange(user, 'SUSPENDED', 'Suspend')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 border border-red-200 dark:border-red-800/70 disabled:opacity-50 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 border border-red-200 dark:border-red-800/70 disabled:opacity-50 transition-colors cursor-pointer"
                                   >
                                     Suspend
                                   </button>
@@ -487,7 +484,7 @@ export default function AdminUsersPage() {
                                     type="button"
                                     disabled={busyId === user.id}
                                     onClick={() => requestAgencyStatusChange(user, 'VERIFIED', 'Reactivate')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-[#EDF7F0] dark:bg-emerald-950/50 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800/70 disabled:opacity-50 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-[#EDF7F0] dark:bg-emerald-950/50 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800/70 disabled:opacity-50 transition-colors cursor-pointer"
                                   >
                                     Reactivate
                                   </button>
@@ -495,7 +492,7 @@ export default function AdminUsersPage() {
                                 <button
                                   type="button"
                                   onClick={() => openAgencyInspect(user)}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#19261E] hover:bg-gray-200 border border-gray-200 dark:border-gray-700 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#19261E] hover:bg-gray-200 dark:hover:bg-white/10 border border-gray-200 dark:border-white/15 transition-colors cursor-pointer"
                                 >
                                   <Building2 className="w-3.5 h-3.5" />
                                   <span>Dossier</span>
@@ -523,7 +520,7 @@ export default function AdminUsersPage() {
                                   ? 'You cannot delete your own account'
                                   : `Delete @${user.username}`
                               }
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200/80 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 border border-red-200/80 dark:border-red-800/70 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
