@@ -20,6 +20,7 @@ import {
   RotateCcw,
   XCircle,
   CreditCard,
+  Camera,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import AgencyProfileSection from '../components/AgencyProfileSection';
@@ -40,6 +41,13 @@ export default function ProfilePage() {
   const [firstName, setFirstName] = useState(initialUser?.firstName || '');
   const [lastName, setLastName] = useState(initialUser?.lastName || '');
   const [username, setUsername] = useState(initialUser?.username || '');
+  const [avatarUrl, setAvatarUrl] = useState(() => {
+    try {
+      return localStorage.getItem(`agriloc-avatar-${initialUser?.id || 'guest'}`) || '';
+    } catch {
+      return '';
+    }
+  });
   const [usernameStatus, setUsernameStatus] = useState('idle'); // idle | checking | available | taken | invalid
   const [usernameHint, setUsernameHint] = useState('');
 
@@ -226,6 +234,36 @@ export default function ProfilePage() {
     }
   };
 
+  const handleAvatarUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const key = `agriloc-avatar-${profile?.id || initialUser?.id || 'guest'}`;
+        setAvatarUrl(reader.result);
+        try {
+          localStorage.setItem(key, reader.result);
+          window.dispatchEvent(new Event('agriloc-avatar-updated'));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveAvatar = () => {
+    const key = `agriloc-avatar-${profile?.id || initialUser?.id || 'guest'}`;
+    setAvatarUrl('');
+    try {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new Event('agriloc-avatar-updated'));
+    } catch {
+      // ignore
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
@@ -351,8 +389,30 @@ export default function ProfilePage() {
               ) : (
                 <>
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-lg bg-[#16532D] text-white flex items-center justify-center text-base font-bold shrink-0">
-                      {initials}
+                    <div className="relative group shrink-0">
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt={fullName}
+                          className="w-14 h-14 rounded-lg object-cover border border-gray-200 dark:border-white/15"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-lg bg-[#16532D] text-white flex items-center justify-center text-base font-bold">
+                          {initials}
+                        </div>
+                      )}
+                      <label
+                        title="Change profile photo"
+                        className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-md bg-white dark:bg-[#1A241E] border border-gray-200 dark:border-white/20 text-gray-700 dark:text-gray-200 flex items-center justify-center shadow-xs hover:bg-gray-50 dark:hover:bg-white/10 cursor-pointer transition-colors"
+                      >
+                        <Camera className="w-3 h-3" />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          className="hidden"
+                        />
+                      </label>
                     </div>
                     <div className="min-w-0">
                       <h2 className="text-sm font-bold text-gray-900 dark:text-white truncate">
@@ -361,10 +421,21 @@ export default function ProfilePage() {
                       <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                         @{profile?.username || '—'}
                       </p>
-                      <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-[#1B6B3A] dark:text-emerald-400 border border-emerald-500/20">
-                        <Shield className="w-3 h-3" />
-                        {roleLabel}
-                      </span>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 text-[#1B6B3A] dark:text-emerald-400 border border-emerald-500/20">
+                          <Shield className="w-3 h-3" />
+                          {roleLabel}
+                        </span>
+                        {avatarUrl && (
+                          <button
+                            type="button"
+                            onClick={handleRemoveAvatar}
+                            className="text-[11px] text-gray-400 hover:text-red-500 cursor-pointer"
+                          >
+                            Remove photo
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Menu, X, Sun, Moon, LogOut } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
@@ -7,6 +7,22 @@ import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes'
 
 export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState('')
+
+  useEffect(() => {
+    const syncAvatar = () => {
+      try {
+        setAvatarUrl(
+          localStorage.getItem(`agriloc-avatar-${currentUser?.id || 'guest'}`) || ''
+        )
+      } catch {
+        setAvatarUrl('')
+      }
+    }
+    syncAvatar()
+    window.addEventListener('agriloc-avatar-updated', syncAvatar)
+    return () => window.removeEventListener('agriloc-avatar-updated', syncAvatar)
+  }, [currentUser?.id])
   const location = useLocation()
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
@@ -125,8 +141,12 @@ export default function Layout({ children }) {
                   title="Profile & settings"
                   className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-gray-50 border border-gray-200 hover:border-[#1B6B3A]/40 transition-colors"
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#1B6B3A] text-white flex items-center justify-center text-[11px] font-bold">
-                    {userInitials}
+                  <span className="w-6 h-6 rounded-full bg-[#1B6B3A] text-white flex items-center justify-center text-[11px] font-bold overflow-hidden">
+                    {avatarUrl ? (
+                      <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      userInitials
+                    )}
                   </span>
                   <span className="hidden sm:inline text-xs font-semibold text-gray-800">
                     Profile

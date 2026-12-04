@@ -30,17 +30,17 @@ import { reservationApi } from '../api/reservationApi';
 const VERIFICATION_BADGE = {
   VERIFIED: {
     label: 'Agence vérifiée',
-    classes: 'bg-[#EDF7F0] text-[#1B6A2E] border-green-200',
+    classes: 'bg-[#EDF7F0] dark:bg-emerald-950/60 text-[#1B6A2E] dark:text-emerald-400 border-green-200 dark:border-emerald-800',
     icon: ShieldCheck,
   },
   SUSPENDED: {
     label: 'Agence suspendue',
-    classes: 'bg-red-50 text-red-700 border-red-200',
+    classes: 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800',
     icon: AlertTriangle,
   },
   PENDING: {
     label: 'En attente de vérification',
-    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    classes: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
     icon: Clock,
   },
 };
@@ -316,23 +316,23 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
     'Agence AgriLoc';
 
   const inputClass =
-    'w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm text-gray-900 caret-[#1B6A2E] placeholder:text-gray-400 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 transition-all';
-  const labelClass = 'block text-xs font-semibold text-gray-800 mb-1.5';
+    'w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-[#0D110E] text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-[#1B6B3A] dark:focus:border-emerald-500 focus:ring-2 focus:ring-[#1B6B3A]/15 transition-colors';
+  const labelClass = 'block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5';
 
   return (
     <div className="space-y-6">
       {/* Carte d'en-tête Entreprise + Statut de vérification professionnelle */}
-      <section className="bg-white rounded-2xl border border-gray-200/90 p-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
           {form.logoUrl ? (
             <img
               src={form.logoUrl}
               alt={displayCompany}
-              className="w-20 h-20 rounded-2xl object-cover border border-gray-200 bg-gray-50 shrink-0"
+              className="w-16 h-16 rounded-lg object-cover border border-gray-200 dark:border-white/15 bg-gray-50 dark:bg-white/5 shrink-0"
             />
           ) : (
-            <div className="w-20 h-20 rounded-2xl bg-[#EDF7F0] text-[#1B6A2E] border border-green-200 flex items-center justify-center shrink-0">
-              <Building2 className="w-9 h-9" />
+            <div className="w-16 h-16 rounded-lg bg-[#EDF7F0] dark:bg-emerald-950/60 text-[#1B6A2E] dark:text-emerald-400 border border-green-200 dark:border-emerald-800 flex items-center justify-center shrink-0">
+              <Building2 className="w-8 h-8" />
             </div>
           )}
 
@@ -378,16 +378,16 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             to="/agency/dashboard"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#EDF7F0] text-[#1B6A2E] hover:bg-emerald-100 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
           >
-            <LayoutDashboard className="w-4 h-4" />
+            <LayoutDashboard className="w-3.5 h-3.5" />
             Dashboard agence
           </Link>
           <Link
             to="/equipments/manage"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#1B6A2E] text-white hover:bg-[#15572F] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16532D] hover:bg-[#124425] text-white transition-colors"
           >
-            <Tractor className="w-4 h-4" />
+            <Tractor className="w-3.5 h-3.5" />
             Gérer le parc matériel
           </Link>
         </div>
@@ -401,13 +401,13 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
       )}
 
       {/* Activité réelle sur AgriLoc */}
-      <section className="bg-white rounded-2xl border border-gray-200/90 p-6 shadow-2xs space-y-4">
+      <section className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-bold text-gray-900">
+            <h3 className="font-display text-base font-bold text-gray-900 dark:text-white">
               Activité de l&apos;agence sur AgriLoc
             </h3>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               Données dynamiques issues de equipment-service et reservation-service
             </p>
           </div>
@@ -416,7 +416,7 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Statistiques Équipements */}
-          <div className="rounded-xl border border-gray-200 bg-[#F7F5EF]/60 p-4 space-y-3">
+          <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-800 uppercase tracking-wide">
                 <Tractor className="w-4 h-4 text-[#1B6A2E]" />
@@ -449,7 +449,7 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
           </div>
 
           {/* Statistiques Réservations */}
-          <div className="rounded-xl border border-gray-200 bg-[#F7F5EF]/60 p-4 space-y-3">
+          <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-800 uppercase tracking-wide">
                 <Calendar className="w-4 h-4 text-[#1B6A2E]" />
@@ -492,8 +492,7 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
       {/* Formulaire de gestion du profil professionnel */}
       <form
         onSubmit={handleSaveProfile}
-        style={{ colorScheme: 'light' }}
-        className="bg-white rounded-2xl border border-gray-200/90 p-6 sm:p-7 shadow-2xs space-y-8"
+        className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-6 space-y-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
           <div>
@@ -589,7 +588,7 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
                   placeholder="https://... ou importer un fichier"
                   className={inputClass}
                 />
-                <label className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-300 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 cursor-pointer shrink-0">
+                <label className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-300 dark:border-white/15 bg-gray-50 dark:bg-white/5 hover:bg-gray-100 dark:hover:bg-white/10 text-xs font-semibold text-gray-700 dark:text-gray-200 cursor-pointer shrink-0">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Importer</span>
                   <input
@@ -783,13 +782,13 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
           </div>
 
           {/* Documents justificatifs */}
-          <div className="rounded-xl border border-gray-200 bg-[#F7F5EF]/50 p-4 space-y-3">
-            <p className="text-xs font-semibold text-gray-800">
+          <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4 space-y-3">
+            <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">
               Documents justificatifs pour vérification professionnelle
             </p>
 
             {form.documents.length === 0 ? (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 Aucun document justificatif ajouté pour le moment.
               </p>
             ) : (
@@ -797,13 +796,13 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
                 {form.documents.map((doc, idx) => (
                   <li
                     key={`${doc.title}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#111713] px-3.5 py-2.5 rounded-lg border border-gray-200 dark:border-white/10 text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded-md bg-[#EDF7F0] text-[#1B6A2E] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-[#EDF7F0] dark:bg-emerald-950/60 text-[#1B6A2E] dark:text-emerald-400 font-bold">
                         {doc.documentType}
                       </span>
-                      <span className="font-semibold text-gray-900 truncate">{doc.title}</span>
+                      <span className="font-semibold text-gray-900 dark:text-white truncate">{doc.title}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       {doc.fileUrl && (doc.fileUrl.startsWith('http') || doc.fileUrl.startsWith('data:')) && (
@@ -857,7 +856,7 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
                 placeholder="Lien URL ou importer un PDF/image"
                 className={`${inputClass} sm:col-span-3`}
               />
-              <label className="sm:col-span-1 inline-flex items-center justify-center px-2.5 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer">
+              <label className="sm:col-span-1 inline-flex items-center justify-center px-2.5 py-2.5 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-[#0D110E] hover:bg-gray-50 dark:hover:bg-white/5 text-xs font-semibold text-gray-700 dark:text-gray-200 cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <input
                   type="file"
@@ -869,7 +868,7 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
               <button
                 type="button"
                 onClick={handleAddDocument}
-                className="sm:col-span-2 inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-[#EDF7F0] text-[#1B6A2E] hover:bg-emerald-100 text-xs font-bold cursor-pointer"
+                className="sm:col-span-2 inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-lg bg-[#16532D] hover:bg-[#124425] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Ajouter
