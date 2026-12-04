@@ -16,6 +16,7 @@ import { reservationApi } from '../api/reservationApi';
 import { equipmentApi } from '../api/equipmentApi';
 import { paymentApi } from '../api/paymentApi';
 import { getEquipmentImage, SHOWCASE_EQUIPMENTS } from '../data/equipmentAssets';
+import { isEquipmentApproved, isEquipmentBooked } from '../utils/equipmentApprovals';
 
 const STATUS_BADGE = {
   PENDING: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50',
@@ -94,6 +95,20 @@ export default function UserDashboardPage() {
   const totalSpent = payments
     .filter((p) => p.status === 'SUCCESS')
     .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+  const confirmedEquipmentIds = new Set(
+    bookings
+      .filter((b) => b.status === 'CONFIRMED')
+      .map((b) => String(b.equipmentId))
+  );
+
+  const availableEquipments = equipments.filter(
+    (eq) =>
+      isEquipmentApproved(eq.id) &&
+      eq.isAvailable !== false &&
+      !isEquipmentBooked(eq.id) &&
+      !confirmedEquipmentIds.has(String(eq.id))
+  );
 
   const displayName =
     [currentUser?.firstName, currentUser?.lastName].filter(Boolean).join(' ') ||
@@ -351,8 +366,13 @@ export default function UserDashboardPage() {
             </Link>
           </div>
 
+          {availableEquipments.length === 0 ? (
+            <div className="pt-6 pb-2 text-center text-xs text-gray-500 dark:text-gray-400">
+              No available machines right now. Check back soon or browse Explore.
+            </div>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
-            {equipments.slice(0, 3).map((eq) => (
+            {availableEquipments.slice(0, 3).map((eq) => (
               <Link
                 key={eq.id}
                 to={`/equipments/${eq.id}`}
@@ -386,6 +406,7 @@ export default function UserDashboardPage() {
               </Link>
             ))}
           </div>
+          )}
         </section>
       </div>
     </Layout>
