@@ -101,51 +101,53 @@ export default function AdminDashboardPage() {
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {/* Hero Banner */}
-        <section className="bg-[#1B6A2E] rounded-[20px] p-6 sm:p-8 text-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+        {/* Clean Operations Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-200 dark:border-white/10">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold uppercase tracking-wide mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#E5A93C]" />
-              <span>AgriLoc Administration</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                Admin Dashboard
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-[#1B6B3A] dark:text-emerald-400 border border-emerald-500/20">
+                <ShieldCheck className="w-3 h-3" />
+                Administrator
+              </span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Platform Admin Dashboard
-            </h1>
-            <p className="text-sm text-white/85 mt-1 max-w-2xl">
-              Monitor accounts, email verification status, roles, and supervise platform modules from a single place.
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Monitor accounts, agency verification requests, and platform modules.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              to="/admin/users"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
-            >
-              <Users className="w-4 h-4" />
-              Manage users
-            </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               to="/equipments/manage"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-[#1B6A2E] hover:bg-green-50 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
             >
-              <Tractor className="w-4 h-4" />
+              <Tractor className="w-3.5 h-3.5" />
               Manage equipments
             </Link>
             <button
               type="button"
               onClick={loadAdminOverview}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold border border-white/60 text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </button>
+            <Link
+              to="/admin/users"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16532D] hover:bg-[#124425] text-white transition-colors"
+            >
+              <Users className="w-3.5 h-3.5" />
+              Manage users
+            </Link>
           </div>
-        </section>
+        </header>
 
         {error && (
-          <div className="flex items-center gap-2.5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          <div className="flex items-center gap-2.5 p-4 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 text-red-700 dark:text-red-300 text-sm">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -153,46 +155,46 @@ export default function AdminDashboardPage() {
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Total users
             </p>
-            <p className="font-display text-2xl font-extrabold text-gray-900 mt-1">
+            <p className="font-display text-2xl font-extrabold text-gray-900 dark:text-white mt-1">
               {loading ? '—' : stats.total}
             </p>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {stats.members} Members · {stats.agencies} Agencies · {stats.admins} Admins
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Verified emails
             </p>
-            <p className="font-display text-2xl font-extrabold text-[#1B6A2E] mt-1">
+            <p className="font-display text-2xl font-extrabold text-[#1B6A2E] dark:text-emerald-400 mt-1">
               {loading ? '—' : stats.verified}
             </p>
-            <p className="text-xs text-gray-500 mt-1">Accounts allowed to sign in</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Accounts allowed to sign in</p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Pending verification
             </p>
-            <p className="font-display text-2xl font-extrabold text-amber-700 mt-1">
+            <p className="font-display text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-1">
               {loading ? '—' : stats.unverified}
             </p>
-            <p className="text-xs text-gray-500 mt-1">Blocked until email verified</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Blocked until email verified</p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Catalog equipments
             </p>
-            <p className="font-display text-2xl font-extrabold text-gray-900 mt-1">
+            <p className="font-display text-2xl font-extrabold text-gray-900 dark:text-white mt-1">
               {equipmentCount === null ? '—' : equipmentCount}
             </p>
-            <p className="text-xs text-gray-500 mt-1">Equipment service live count</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Equipment service live count</p>
           </div>
         </div>
 
@@ -225,38 +227,38 @@ export default function AdminDashboardPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    <tr className="border-b border-gray-200 dark:border-white/10 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                       <th className="py-2.5 pr-4">User</th>
                       <th className="py-2.5 px-4">Role</th>
                       <th className="py-2.5 pl-4 text-right">Email status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-gray-100 dark:divide-white/10">
                     {recentUsers.map((u) => {
                       const isVerified = u.emailVerified === true || u.verified === true;
                       return (
                         <tr key={u.id}>
                           <td className="py-3 pr-4">
-                            <p className="font-semibold text-gray-900">
+                            <p className="font-semibold text-gray-900 dark:text-white">
                               {[u.firstName, u.lastName].filter(Boolean).join(' ') || u.username}
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
                               @{u.username} · {u.email}
                             </p>
                           </td>
                           <td className="py-3 px-4">
-                            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EDF7F0] text-[#1B6A2E]">
+                            <span className="inline-flex px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/10 text-[#1B6A2E] dark:text-emerald-400">
                               {u.role}
                             </span>
                           </td>
                           <td className="py-3 pl-4 text-right">
                             {isVerified ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EDF7F0] text-[#1B6A2E]">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/10 text-[#1B6A2E] dark:text-emerald-400">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 Verified
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                                 <Clock className="w-3.5 h-3.5" />
                                 Pending
                               </span>
@@ -286,13 +288,13 @@ export default function AdminDashboardPage() {
               </Link>
             }
           >
-            <div className="rounded-xl border border-dashed border-gray-200 bg-[#F7F5EF]/60 p-4 space-y-3">
-              <p className="text-xs text-gray-600">
+            <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4 space-y-3">
+              <p className="text-xs text-gray-600 dark:text-gray-300">
                 Reserved integration zone for admin equipment approval, category stats, and moderation actions.
               </p>
               <Link
                 to="/equipments/manage"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1B6A2E] text-white text-xs font-semibold hover:bg-[#15572F]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#16532D] hover:bg-[#124425] text-white text-xs font-semibold transition-colors"
               >
                 Inspect equipments
               </Link>
@@ -306,8 +308,8 @@ export default function AdminDashboardPage() {
             moduleTag="Reservations module"
             icon={Calendar}
           >
-            <div className="rounded-xl border border-dashed border-gray-200 bg-[#F7F5EF]/60 p-4">
-              <p className="text-xs text-gray-600">
+            <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4">
+              <p className="text-xs text-gray-600 dark:text-gray-300">
                 Reserved integration zone for platform-wide reservation analytics and status filters.
               </p>
             </div>
@@ -321,8 +323,8 @@ export default function AdminDashboardPage() {
             icon={CreditCard}
             className="lg:col-span-2"
           >
-            <div className="rounded-xl border border-dashed border-gray-200 bg-[#F7F5EF]/60 p-4">
-              <p className="text-xs text-gray-600">
+            <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4">
+              <p className="text-xs text-gray-600 dark:text-gray-300">
                 Reserved integration zone for admin financial KPIs, payment logs, and service fee summaries.
               </p>
             </div>
