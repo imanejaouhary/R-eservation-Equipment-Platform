@@ -7,6 +7,7 @@ import Layout from '../components/Layout'
 import HeroSection from '../components/HeroSection'
 import ReservationSidebar from '../components/ReservationSidebar'
 import CustomSelect from '../components/CustomSelect'
+import EquipmentMap, { resolveEquipmentCoords } from '../components/EquipmentMap'
 import {
   SHOWCASE_EQUIPMENTS,
   CATEGORY_LABELS,
@@ -15,6 +16,7 @@ import {
 import {
   Heart,
   MapPin,
+  Map as MapIcon,
   Star,
   Zap,
   SlidersHorizontal,
@@ -239,6 +241,8 @@ export default function Home() {
   const { isFavorite, toggleFavorite } = useFavorites()
   const [viewMode, setViewMode] = useState('grid')
   const [availableOnly, setAvailableOnly] = useState(false)
+  const [showMap, setShowMap] = useState(true)
+  const [mapBounds, setMapBounds] = useState(null)
   const [selectedEquipment, setSelectedEquipment] = useState(SHOWCASE_EQUIPMENTS[0])
 
   // Role-based management state
@@ -413,13 +417,27 @@ export default function Home() {
       base = base.filter((e) => e.isAvailable !== false)
     }
 
+    if (mapBounds) {
+      base = base.filter((e) => {
+        const coords = resolveEquipmentCoords(e)
+        if (!coords) return true
+        const [lat, lng] = coords
+        return (
+          lat >= mapBounds.south &&
+          lat <= mapBounds.north &&
+          lng >= mapBounds.west &&
+          lng <= mapBounds.east
+        )
+      })
+    }
+
     return [...base].sort((a, b) => {
       if (sortBy === 'price-asc') return (a.pricePerDay ?? 0) - (b.pricePerDay ?? 0)
       if (sortBy === 'price-desc') return (b.pricePerDay ?? 0) - (a.pricePerDay ?? 0)
       if (sortBy === 'rating') return (b.rating ?? 0) - (a.rating ?? 0)
       return 0
     })
-  }, [equipments, activeCategory, sortBy, availableOnly])
+  }, [equipments, activeCategory, sortBy, availableOnly, mapBounds])
 
   const dateSubtitle =
     startDate && endDate
@@ -551,6 +569,20 @@ export default function Home() {
                 >
                   Available only
                 </button>
+
+                {/* Map toggle */}
+                <button
+                  type="button"
+                  onClick={() => setShowMap((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                    showMap
+                      ? 'bg-[#EDF7F0] dark:bg-emerald-950/60 border-[#1B6B3A] dark:border-emerald-500/60 text-[#1B6B3A] dark:text-emerald-300'
+                      : 'bg-white dark:bg-[#131D17] border-gray-200 dark:border-white/15 text-gray-600 dark:text-gray-300 hover:border-gray-300'
+                  }`}
+                >
+                  <MapIcon size={13} />
+                  {showMap ? 'Hide map' : 'Show map'}
+                </button>
               </div>
             </div>
 
@@ -566,6 +598,19 @@ export default function Home() {
                 <CheckCircle2 size={15} className="shrink-0" />
                 <span>{actionSuccess}</span>
               </div>
+            )}
+
+            {/* Interactive Leaflet + OpenStreetMap Filter */}
+            {showMap && !loading && (
+              <EquipmentMap
+                equipments={equipments}
+                selectedEquipment={selectedEquipment}
+                onSelectEquipment={setSelectedEquipment}
+                onOpenDetail={(item) => navigate(`/equipments/${item.id}`)}
+                mapBounds={mapBounds}
+                onApplyBounds={(b) => setMapBounds(b)}
+                onClearBounds={() => setMapBounds(null)}
+              />
             )}
 
             {/* Machine Cards Grid / List */}
