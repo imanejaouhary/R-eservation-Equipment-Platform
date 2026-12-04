@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search, MapPin, Calendar, Tractor, Sparkles } from 'lucide-react'
+import { Search, MapPin, Calendar, Tractor } from 'lucide-react'
 import CustomSelect from './CustomSelect'
 
 const MACHINE_TYPES = [
@@ -28,40 +28,35 @@ export default function HeroSection({ onSearch, initialStartDate, initialEndDate
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-2">
-      <div className="relative rounded-2xl bg-[#1B5E34] bg-gradient-to-br from-[#1F6F3D] via-[#1B5E34] to-[#144726] px-6 sm:px-10 py-8 sm:py-10 shadow-lg">
-        <div className="absolute inset-0 rounded-2xl hero-stripes pointer-events-none overflow-hidden" />
+      <div className="relative rounded-lg bg-[#16532D] px-6 sm:px-9 py-7 sm:py-9 shadow-sm">
         <div className="relative">
-        {/* Top Row: Badge + Title + Stats */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-7">
-          <div className="max-w-xl">
-            <div className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-xs text-emerald-100 text-[11px] font-semibold tracking-wider uppercase px-3 py-1 rounded-full border border-white/15 mb-4">
-              <Sparkles size={11} className="text-amber-300" />
-              Harvest Season 2025
+          {/* Top Row: Title + Stats */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-6">
+            <div className="max-w-xl">
+              <h1 className="font-display text-2xl sm:text-4xl font-bold text-white leading-[1.15] tracking-tight">
+                Reserve the right machine,
+                <br />
+                right when your fields need it.
+              </h1>
             </div>
-            <h1 className="font-display text-white text-3xl sm:text-4xl font-extrabold leading-[1.12] tracking-tight">
-              Reserve the right machine,
-              <br />
-              right when your fields need it.
-            </h1>
-          </div>
 
-          {/* Stats */}
-          <div className="flex items-center gap-8 shrink-0 pb-1">
-            <div>
-              <div className="font-display text-white text-2xl font-bold leading-none">
-                3,200<span className="text-amber-300">+</span>
+            {/* Stats */}
+            <div className="flex items-center gap-7 shrink-0 pb-0.5">
+              <div>
+                <div className="font-display text-white text-xl font-bold leading-none">
+                  3,200+
+                </div>
+                <div className="text-emerald-100/75 text-xs mt-1">Machines nearby</div>
               </div>
-              <div className="text-emerald-100/80 text-xs mt-1">machines nearby</div>
-            </div>
-            <div className="w-px h-8 bg-white/15" />
-            <div>
-              <div className="font-display text-white text-2xl font-bold leading-none">
-                4.8<span className="text-emerald-200/70 text-base font-medium">/5</span>
+              <div className="w-px h-7 bg-white/15" />
+              <div>
+                <div className="font-display text-white text-xl font-bold leading-none">
+                  4.8<span className="text-emerald-200/70 text-sm font-medium">/5</span>
+                </div>
+                <div className="text-emerald-100/75 text-xs mt-1">From 18k farmers</div>
               </div>
-              <div className="text-emerald-100/80 text-xs mt-1">from 18k farmers</div>
             </div>
           </div>
-        </div>
 
         {/* Search Bar */}
         <form

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { equipmentApi } from '../api/equipmentApi'
 import { useAuth } from '../context/AuthContext'
+import { useFavorites } from '../context/FavoritesContext'
 import Layout from '../components/Layout'
 import HeroSection from '../components/HeroSection'
 import ReservationSidebar from '../components/ReservationSidebar'
@@ -78,140 +79,104 @@ function MachineCard({
 }) {
   return (
     <article
-      className={`bg-white rounded-2xl border transition-all overflow-hidden group ${
+      className={`bg-white dark:bg-[#111A15] rounded-lg border transition-all overflow-hidden group ${
         selected
-          ? 'border-[#1B6B3A] ring-2 ring-[#1B6B3A]/20 shadow-md'
-          : 'border-gray-200/90 hover:border-gray-300 hover:shadow-md shadow-2xs'
+          ? 'border-[#1B6B3A] ring-2 ring-[#1B6B3A]/25'
+          : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'
       } ${listView ? 'flex flex-col sm:flex-row' : 'flex flex-col'}`}
     >
       {/* Photo */}
       <div
         onClick={onOpenDetail}
-        className={`relative bg-gray-100 overflow-hidden cursor-pointer ${
-          listView ? 'sm:w-64 h-48 sm:h-auto shrink-0' : 'h-48 w-full'
+        className={`relative bg-gray-100 dark:bg-white/5 overflow-hidden cursor-pointer ${
+          listView ? 'sm:w-64 h-44 sm:h-auto shrink-0' : 'h-44 w-full'
         }`}
       >
         <img
           src={getEquipmentImage(eq)}
           alt={eq.name}
           loading="lazy"
-          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 pointer-events-none" />
 
-        {/* Top-left tags */}
-        <div className="absolute top-3 left-3 flex items-center gap-1.5">
-          <span className="bg-white/95 backdrop-blur-xs text-gray-800 text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-xs">
-            {CATEGORY_LABELS[eq.category] || eq.category}
-          </span>
-          {eq.instantBook && (
-            <span className="bg-amber-300 text-gray-900 text-[11px] font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1 shadow-xs">
-              <Zap size={10} className="fill-gray-900" />
-              Instant book
-            </span>
-          )}
-        </div>
-
-        {/* Heart button */}
+        {/* Heart favorite button */}
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation()
-            onToggleFavorite(eq.id)
+            onToggleFavorite(eq)
           }}
-          aria-label="Save machine"
-          className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 backdrop-blur-xs flex items-center justify-center shadow-xs hover:scale-105 transition-transform cursor-pointer"
+          aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          title={favorite ? 'Saved in favorites' : 'Save to favorites'}
+          className="absolute top-3 right-3 w-8 h-8 rounded-md bg-white/95 dark:bg-[#111A15]/90 flex items-center justify-center shadow-xs hover:scale-105 transition-transform cursor-pointer"
         >
           <Heart
             size={15}
             className={
-              favorite ? 'text-rose-500 fill-rose-500' : 'text-gray-500'
+              favorite ? 'text-rose-500 fill-rose-500' : 'text-gray-500 dark:text-gray-300'
             }
           />
         </button>
-
-        {/* Bottom-left availability */}
-        <div className="absolute bottom-3 left-3">
-          <span
-            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-xs ${
-              eq.availabilityNote?.includes('Booked')
-                ? 'bg-amber-950/85 text-amber-100'
-                : 'bg-[#1B6B3A]/95 text-white'
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                eq.availabilityNote?.includes('Booked')
-                  ? 'bg-amber-400'
-                  : 'bg-emerald-300'
-              }`}
-            />
-            {eq.availabilityNote || 'Available your dates'}
-          </span>
-        </div>
       </div>
 
       {/* Body */}
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h3
-              onClick={onOpenDetail}
-              className="font-display font-bold text-gray-900 text-base leading-snug hover:text-[#1B6B3A] transition-colors cursor-pointer"
-            >
-              {eq.name}
-            </h3>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                <span>{CATEGORY_LABELS[eq.category] || eq.category}</span>
+                <span>·</span>
+                <span className={eq.isAvailable ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+                  {eq.isAvailable ? 'Available' : 'Unavailable'}
+                </span>
+              </div>
+              <h3
+                onClick={onOpenDetail}
+                className="font-display font-bold text-gray-900 dark:text-white text-base leading-snug mt-0.5 hover:text-[#1B6B3A] dark:hover:text-emerald-400 transition-colors cursor-pointer truncate"
+              >
+                {eq.name}
+              </h3>
+            </div>
             <div className="text-right shrink-0">
-              <div className="font-display font-extrabold text-gray-900 text-base leading-none">
+              <div className="font-display font-bold text-gray-900 dark:text-white text-base leading-none">
                 €{eq.pricePerDay?.toLocaleString()}
               </div>
-              <div className="text-[11px] text-gray-400 mt-0.5">per day</div>
+              <div className="text-[11px] text-gray-400 mt-0.5">/ day</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+          <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 mt-1.5">
             <MapPin size={12} className="text-gray-400 shrink-0" />
             <span className="truncate">{eq.location || 'Nearby farm'}</span>
           </div>
 
-          {/* Spec chips */}
-          <div className="flex items-center gap-1.5 flex-wrap mt-3">
-            {(eq.specs || []).slice(0, 3).map((spec) => (
-              <span
-                key={spec}
-                className="bg-gray-100 text-gray-600 text-[11px] font-medium px-2 py-0.5 rounded-md"
-              >
-                {spec}
-              </span>
-            ))}
-          </div>
+          {/* Clean inline specs */}
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2.5 truncate">
+            {(eq.specs || []).slice(0, 3).join(' · ')}
+          </p>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 pt-3.5 mt-3.5 border-t border-gray-100">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-full bg-[#EDF7F0] text-[#1B6B3A] text-[11px] font-bold flex items-center justify-center shrink-0">
-              {eq.ownerInitials || 'AG'}
+        <div className="flex items-center justify-between gap-2 pt-3.5 mt-3.5 border-t border-gray-100 dark:border-white/10">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate">
+              {eq.ownerName || `Owner #${eq.ownerId || 1}`}
             </div>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-gray-800 truncate">
-                {eq.ownerName || `Owner #${eq.ownerId || 1}`}
-              </div>
-              <div className="flex items-center gap-1 text-[11px] text-gray-500">
-                <Star size={10} className="text-amber-400 fill-amber-400" />
-                <span className="font-semibold text-gray-700">{eq.rating ?? '4.8'}</span>
-                <span>· {eq.rentalsCount ?? 24} rentals</span>
-              </div>
+            <div className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+              <Star size={10} className="text-amber-400 fill-amber-400" />
+              <span className="font-medium text-gray-700 dark:text-gray-300">{eq.rating ?? '4.8'}</span>
+              <span>· {eq.rentalsCount ?? 24} rentals</span>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => onSelect(eq)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1 shrink-0 cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors inline-flex items-center gap-1 shrink-0 cursor-pointer ${
               selected
-                ? 'bg-[#1B6B3A] text-white shadow-xs'
-                : 'bg-white border border-gray-200 text-gray-700 hover:border-[#1B6B3A] hover:text-[#1B6B3A]'
+                ? 'bg-[#1B6B3A] text-white'
+                : 'bg-white dark:bg-white/[0.04] border border-gray-300 dark:border-white/15 text-gray-800 dark:text-gray-200 hover:border-[#1B6B3A] hover:text-[#1B6B3A]'
             }`}
           >
             {selected ? (
@@ -220,7 +185,7 @@ function MachineCard({
                 Selected
               </>
             ) : (
-              'Réserver'
+              'Reserve'
             )}
           </button>
         </div>
@@ -271,8 +236,9 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState('ALL')
   const [sortBy, setSortBy] = useState('nearest')
+  const { isFavorite, toggleFavorite } = useFavorites()
   const [viewMode, setViewMode] = useState('grid')
-  const [favorites, setFavorites] = useState([])
+  const [availableOnly, setAvailableOnly] = useState(false)
   const [selectedEquipment, setSelectedEquipment] = useState(SHOWCASE_EQUIPMENTS[0])
 
   // Role-based management state
@@ -371,12 +337,6 @@ export default function Home() {
     fetchEquipments(rawLoc, false)
   }
 
-  const toggleFavorite = (id) => {
-    setFavorites((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    )
-  }
-
   const handleToggleAvailability = async (eq) => {
     setActionError(null)
     setActionSuccess(null)
@@ -431,10 +391,14 @@ export default function Home() {
   }
 
   const filtered = useMemo(() => {
-    const base =
+    let base =
       activeCategory === 'ALL'
         ? equipments
         : equipments.filter((e) => e.category === activeCategory)
+
+    if (availableOnly) {
+      base = base.filter((e) => e.isAvailable !== false)
+    }
 
     return [...base].sort((a, b) => {
       if (sortBy === 'price-asc') return (a.pricePerDay ?? 0) - (b.pricePerDay ?? 0)
@@ -442,7 +406,7 @@ export default function Home() {
       if (sortBy === 'rating') return (b.rating ?? 0) - (a.rating ?? 0)
       return 0
     })
-  }, [equipments, activeCategory, sortBy])
+  }, [equipments, activeCategory, sortBy, availableOnly])
 
   const dateSubtitle =
     startDate && endDate
@@ -457,37 +421,23 @@ export default function Home() {
         initialEndDate={endDate ? format(endDate, 'yyyy-MM-dd') : ''}
       />
 
-      {/* ── CATEGORY BAR ── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
+      {/* ── CATEGORY TABS (Clean Underline Style) ── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-4">
+        <div className="flex items-center gap-6 overflow-x-auto scrollbar-hide border-b border-gray-200 dark:border-white/10">
           {CATEGORIES.map((cat) => {
             const active = activeCategory === cat.id
-            const realCount =
-              usingDemoData
-                ? cat.count
-                : cat.id === 'ALL'
-                ? equipments.length
-                : equipments.filter((e) => e.category === cat.id).length
-
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border ${
+                className={`py-2.5 text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer border-b-2 -mb-px ${
                   active
-                    ? 'bg-[#1B6B3A] text-white border-[#1B6B3A] shadow-xs'
-                    : 'bg-white text-gray-700 border-gray-200/90 hover:border-gray-300 hover:bg-gray-50'
+                    ? 'border-[#1B6B3A] dark:border-emerald-400 text-gray-900 dark:text-white font-semibold'
+                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 font-medium'
                 }`}
               >
-                <span>{cat.label}</span>
-                <span
-                  className={`text-[11px] font-medium px-1.5 py-0.2 rounded-full ${
-                    active ? 'bg-white/20 text-white' : 'text-gray-400'
-                  }`}
-                >
-                  {realCount}
-                </span>
+                {cat.label}
               </button>
             )
           })}
@@ -566,44 +516,19 @@ export default function Home() {
                     { value: 'rating', label: 'Sort: Top rated' },
                   ]}
                 />
+                {/* Available only toggle */}
+                <button
+                  type="button"
+                  onClick={() => setAvailableOnly((v) => !v)}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                    availableOnly
+                      ? 'bg-[#EDF7F0] dark:bg-emerald-950/60 border-[#1B6B3A] dark:border-emerald-500/60 text-[#1B6B3A] dark:text-emerald-300'
+                      : 'bg-white dark:bg-[#131D17] border-gray-200 dark:border-white/15 text-gray-600 dark:text-gray-300 hover:border-gray-300'
+                  }`}
+                >
+                  Available only
+                </button>
               </div>
-            </div>
-
-            {/* Filter Chips */}
-            <div className="flex items-center gap-2 flex-wrap mb-5">
-              <span className="inline-flex items-center gap-1.5 bg-white border border-gray-200 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-full">
-                <SlidersHorizontal size={12} />
-                Filters
-                <span className="bg-[#1B6B3A] text-white text-[10px] w-4 h-4 rounded-full inline-flex items-center justify-center">
-                  {(filterOperator ? 1 : 0) + (filterDelivery ? 1 : 0) + 1}
-                </span>
-              </span>
-
-              <span className="inline-flex items-center gap-1.5 bg-[#EDF7F0] text-[#1B6B3A] border border-emerald-200/70 text-xs font-medium px-3 py-1.5 rounded-full">
-                €100 – €1,200 / day
-              </span>
-
-              {filterOperator && (
-                <button
-                  type="button"
-                  onClick={() => setFilterOperator(false)}
-                  className="inline-flex items-center gap-1 bg-[#EDF7F0] text-[#1B6B3A] border border-emerald-200/70 text-xs font-medium px-3 py-1.5 rounded-full cursor-pointer hover:bg-emerald-100/70 transition-colors"
-                >
-                  Operator available
-                  <X size={12} />
-                </button>
-              )}
-
-              {filterDelivery && (
-                <button
-                  type="button"
-                  onClick={() => setFilterDelivery(false)}
-                  className="inline-flex items-center gap-1 bg-[#EDF7F0] text-[#1B6B3A] border border-emerald-200/70 text-xs font-medium px-3 py-1.5 rounded-full cursor-pointer hover:bg-emerald-100/70 transition-colors"
-                >
-                  Farm delivery
-                  <X size={12} />
-                </button>
-              )}
             </div>
 
             {/* Action Feedback Banners */}
@@ -660,7 +585,7 @@ export default function Home() {
                     eq={eq}
                     listView={viewMode === 'list'}
                     selected={selectedEquipment?.id === eq.id}
-                    favorite={favorites.includes(eq.id)}
+                    favorite={isFavorite(eq.id)}
                     onSelect={setSelectedEquipment}
                     onToggleFavorite={toggleFavorite}
                     onOpenDetail={() => navigate(`/equipments/${eq.id}`)}

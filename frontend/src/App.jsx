@@ -2,7 +2,9 @@ import { Component } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
+import { FavoritesProvider } from './context/FavoritesContext'
 import Home from './pages/Home'
+import FavoritesPage from './pages/FavoritesPage'
 import EquipmentDetail from './pages/EquipmentDetail'
 import MyReservations from './pages/MyReservations'
 import Checkout from './pages/Checkout'
@@ -115,8 +117,9 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <ErrorBoundary>
+      <FavoritesProvider>
+        <BrowserRouter>
+          <ErrorBoundary>
           <Routes>
             {/* ── Root & Public Auth Routes ── */}
             <Route path="/" element={<RootOrFallbackRedirect />} />
@@ -146,6 +149,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={['USER']}>
                   <MyReservations />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/favorites"
+              element={
+                <ProtectedRoute allowedRoles={['USER']}>
+                  <FavoritesPage />
                 </ProtectedRoute>
               }
             />
@@ -257,8 +268,9 @@ export default function App() {
             {/* ── 404 Catch-all ── */}
             <Route path="*" element={<RootOrFallbackRedirect />} />
           </Routes>
-        </ErrorBoundary>
-      </BrowserRouter>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </FavoritesProvider>
       <ThemedToaster />
     </ThemeProvider>
   )

@@ -38,6 +38,7 @@ export default function Layout({ children }) {
       { type: 'link', to: '/explore', label: 'Explore' },
       { type: 'link', to: '/my-reservations', label: 'My bookings' },
       { type: 'link', to: '/my-payments', label: 'My payments' },
+      { type: 'link', to: '/favorites', label: 'Favorites' },
     ]
   }, [isAuthenticated, role])
 
