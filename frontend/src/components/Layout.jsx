@@ -8,6 +8,10 @@ import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes'
 export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState('')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { theme, toggleTheme } = useTheme()
+  const { currentUser, isAuthenticated, logout } = useAuth()
 
   useEffect(() => {
     const syncAvatar = () => {
@@ -23,10 +27,6 @@ export default function Layout({ children }) {
     window.addEventListener('agriloc-avatar-updated', syncAvatar)
     return () => window.removeEventListener('agriloc-avatar-updated', syncAvatar)
   }, [currentUser?.id])
-  const location = useLocation()
-  const navigate = useNavigate()
-  const { theme, toggleTheme } = useTheme()
-  const { currentUser, isAuthenticated, logout } = useAuth()
   const role = isAuthenticated ? normalizeRole(currentUser.role) : null
   const isVerifiedAgencyOrAdmin =
     role === 'ADMIN' || (role === 'AGENCY' && currentUser?.agencyVerificationStatus === 'VERIFIED')
