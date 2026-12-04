@@ -390,6 +390,19 @@ export default function Home() {
     }
   }
 
+  const categoryCounts = useMemo(() => {
+    const base = availableOnly
+      ? equipments.filter((e) => e.isAvailable !== false)
+      : equipments
+    const counts = { ALL: base.length }
+    for (const eq of base) {
+      if (eq.category) {
+        counts[eq.category] = (counts[eq.category] || 0) + 1
+      }
+    }
+    return counts
+  }, [equipments, availableOnly])
+
   const filtered = useMemo(() => {
     let base =
       activeCategory === 'ALL'
@@ -426,18 +439,28 @@ export default function Home() {
         <div className="flex items-center gap-6 overflow-x-auto scrollbar-hide border-b border-gray-200 dark:border-white/10">
           {CATEGORIES.map((cat) => {
             const active = activeCategory === cat.id
+            const count = categoryCounts[cat.id] ?? 0
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`py-2.5 text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer border-b-2 -mb-px ${
+                className={`inline-flex items-center gap-1.5 py-2.5 text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer border-b-2 -mb-px ${
                   active
                     ? 'border-[#1B6B3A] dark:border-emerald-400 text-gray-900 dark:text-white font-semibold'
                     : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 font-medium'
                 }`}
               >
-                {cat.label}
+                <span>{cat.label}</span>
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    active
+                      ? 'text-[#1B6B3A] dark:text-emerald-400 font-semibold'
+                      : 'text-gray-400 dark:text-gray-500 font-normal'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             )
           })}
