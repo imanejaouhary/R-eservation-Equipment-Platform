@@ -299,7 +299,9 @@ export default function ProfilePage() {
   const navTabs = [
     { id: 'general', label: 'General', icon: User },
     { id: 'security', label: 'Security', icon: Lock },
-    { id: 'payment', label: 'Payment', icon: CreditCard },
+    ...(role !== 'ADMIN'
+      ? [{ id: 'payment', label: 'Payment', icon: CreditCard }]
+      : []),
     ...(role === 'AGENCY'
       ? [{ id: 'agency', label: 'Agency profile', icon: Building2 }]
       : []),
@@ -827,7 +829,7 @@ export default function ProfilePage() {
               </section>
             )}
 
-            {activeTab === 'payment' && (
+            {activeTab === 'payment' && role !== 'ADMIN' && (
               <PaymentSettingsSection userId={profile?.id} fullName={fullName} />
             )}
 
