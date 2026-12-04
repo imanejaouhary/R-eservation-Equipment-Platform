@@ -82,13 +82,13 @@ export default function AuthShell({
 
           {/* Top Bar */}
           <div className="relative z-10 flex items-center justify-between">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-md bg-[#1B6B3A] border border-emerald-400/40 text-white flex items-center justify-center font-display font-extrabold text-sm">
-                A
-              </div>
-              <span className="font-display font-extrabold text-lg tracking-tight text-white">
-                AgriLoc
-              </span>
+            <Link to="/" className="inline-flex items-center group">
+              <img
+                src="/agriloc-logo.png"
+                alt="AgriLoc"
+                style={{ height: 'auto', maxHeight: '42px', maxWidth: '160px', objectFit: 'contain' }}
+                className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-opacity group-hover:opacity-90"
+              />
             </Link>
 
             <Link
@@ -271,13 +271,12 @@ export default function AuthShell({
       <div className="lg:col-span-7 xl:col-span-6 lg:h-screen lg:overflow-y-auto scrollbar-hide flex flex-col justify-between px-5 sm:px-10 py-6 bg-white dark:bg-[#090F0B]">
         {/* Top Utility Bar */}
         <div className="flex items-center justify-between lg:justify-end gap-3">
-          <Link to="/" className="lg:hidden inline-flex items-center gap-2">
-            <div className="w-8 h-8 rounded-md bg-[#1B6B3A] flex items-center justify-center text-white font-display font-bold text-sm">
-              A
-            </div>
-            <span className="font-display font-extrabold text-lg text-[#1B6B3A] dark:text-emerald-400">
-              AgriLoc
-            </span>
+          <Link to="/" className="lg:hidden inline-flex items-center">
+            <img
+              src="/agriloc-logo.png"
+              alt="AgriLoc"
+              style={{ height: 'auto', maxHeight: '36px', maxWidth: '140px', objectFit: 'contain' }}
+            />
           </Link>
 
           <div className="flex items-center gap-3">
