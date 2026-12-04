@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import CustomSelect from './CustomSelect';
 import { Link } from 'react-router-dom';
 import {
   Building2,
@@ -838,16 +839,17 @@ export default function AgencyProfileSection({ userId, accountProfile }) {
                 placeholder="Intitulé (ex. Extrait RC)"
                 className={`${inputClass} sm:col-span-4`}
               />
-              <select
+              <CustomSelect
                 value={docType}
-                onChange={(e) => setDocType(e.target.value)}
-                className={`${inputClass} sm:col-span-2`}
-              >
-                <option value="RC">RC</option>
-                <option value="ICE">ICE</option>
-                <option value="IF">IF</option>
-                <option value="OTHER">Autre</option>
-              </select>
+                onChange={setDocType}
+                className="sm:col-span-2"
+                options={[
+                  { value: 'RC', label: 'RC' },
+                  { value: 'ICE', label: 'ICE' },
+                  { value: 'IF', label: 'IF' },
+                  { value: 'OTHER', label: 'Autre' },
+                ]}
+              />
               <input
                 type="text"
                 value={docUrl}

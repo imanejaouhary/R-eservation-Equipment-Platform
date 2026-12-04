@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import Layout from '../components/Layout'
 import HeroSection from '../components/HeroSection'
 import ReservationSidebar from '../components/ReservationSidebar'
+import CustomSelect from '../components/CustomSelect'
 import {
   SHOWCASE_EQUIPMENTS,
   CATEGORY_LABELS,
@@ -554,22 +555,17 @@ export default function Home() {
                 </div>
 
                 {/* Sort select */}
-                <div className="relative">
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="bg-white border border-gray-200 rounded-lg pl-3 pr-8 py-1.5 text-xs font-medium text-gray-700 appearance-none cursor-pointer focus:outline-none focus:border-[#1B6B3A]"
-                  >
-                    <option value="nearest">Sort: Nearest</option>
-                    <option value="price-asc">Sort: Price ↑</option>
-                    <option value="price-desc">Sort: Price ↓</option>
-                    <option value="rating">Sort: Top rated</option>
-                  </select>
-                  <ChevronDown
-                    size={13}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                  />
-                </div>
+                <CustomSelect
+                  variant="compact"
+                  value={sortBy}
+                  onChange={setSortBy}
+                  options={[
+                    { value: 'nearest', label: 'Sort: Nearest' },
+                    { value: 'price-asc', label: 'Sort: Price ↑' },
+                    { value: 'price-desc', label: 'Sort: Price ↓' },
+                    { value: 'rating', label: 'Sort: Top rated' },
+                  ]}
+                />
               </div>
             </div>
 

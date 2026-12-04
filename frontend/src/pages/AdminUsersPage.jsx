@@ -14,6 +14,7 @@ import {
   Building2,
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import CustomSelect from '../components/CustomSelect';
 import {
   getAllUsers,
   verifyAdminSession,
@@ -345,32 +346,26 @@ export default function AdminUsersPage() {
                 />
               </div>
 
-              <select
+              <CustomSelect
+                variant="compact"
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-                aria-label="Filter by role"
-                style={{ colorScheme: 'light' }}
-                className="px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 cursor-pointer"
-              >
-                <option value="ALL">All roles</option>
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
+                onChange={setRoleFilter}
+                options={[
+                  { value: 'ALL', label: 'All roles' },
+                  ...ROLES.map((r) => ({ value: r, label: r })),
+                ]}
+              />
 
-              <select
+              <CustomSelect
+                variant="compact"
                 value={verifiedFilter}
-                onChange={(e) => setVerifiedFilter(e.target.value)}
-                aria-label="Filter by email verification"
-                style={{ colorScheme: 'light' }}
-                className="px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 cursor-pointer"
-              >
-                <option value="ALL">All statuses</option>
-                <option value="VERIFIED">Verified</option>
-                <option value="PENDING">Pending verification</option>
-              </select>
+                onChange={setVerifiedFilter}
+                options={[
+                  { value: 'ALL', label: 'All statuses' },
+                  { value: 'VERIFIED', label: 'Verified' },
+                  { value: 'PENDING', label: 'Pending verification' },
+                ]}
+              />
             </div>
           </div>
 
@@ -508,30 +503,17 @@ export default function AdminUsersPage() {
                                 </button>
                               </>
                             )}
-                            <select
-                              value={user.role}
+                            <CustomSelect
+                              variant="compact"
                               disabled={busyId === user.id || isSelf}
-                              onChange={(e) => {
-                                const newRole = e.target.value;
+                              value={user.role}
+                              onChange={(newRole) => {
                                 if (newRole !== user.role) {
                                   setRoleChangeTarget({ user, newRole });
                                 }
                               }}
-                              title={
-                                isSelf
-                                  ? 'You cannot change your own role'
-                                  : `Change role for ${user.username}`
-                              }
-                              aria-label={`Change role for ${user.username}`}
-                              style={{ colorScheme: 'light' }}
-                              className="px-2.5 py-1.5 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-800 focus:outline-none focus:border-[#1B6A2E] focus:ring-2 focus:ring-[#1B6A2E]/15 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                              {ROLES.map((r) => (
-                                <option key={r} value={r}>
-                                  {r}
-                                </option>
-                              ))}
-                            </select>
+                              options={ROLES.map((r) => ({ value: r, label: r }))}
+                            />
 
                             <button
                               type="button"
@@ -688,16 +670,11 @@ export default function AdminUsersPage() {
 
                 <div>
                   <label className="block font-semibold text-gray-800 mb-1">Verification status</label>
-                  <select
+                  <CustomSelect
                     value={agencyStatusInput}
-                    onChange={(e) => setAgencyStatusInput(e.target.value)}
-                    style={{ colorScheme: 'light' }}
-                    className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-800"
-                  >
-                    {AGENCY_VERIFICATION_STATUSES.map((st) => (
-                      <option key={st} value={st}>{st}</option>
-                    ))}
-                  </select>
+                    onChange={setAgencyStatusInput}
+                    options={AGENCY_VERIFICATION_STATUSES.map((st) => ({ value: st, label: st }))}
+                  />
                 </div>
 
                 <div>

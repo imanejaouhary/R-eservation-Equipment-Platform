@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CustomSelect from './CustomSelect';
 import {
   Building2,
   MapPin,
@@ -201,25 +202,25 @@ export default function AgencyRegistrationSteps({
               <label htmlFor="businessSector" className={labelClass}>
                 Business sector <span className="text-red-600">*</span>
               </label>
-              <select
+              <CustomSelect
                 id="businessSector"
-                name="businessSector"
-                required
                 value={agencyData.businessSector}
-                onChange={handleAgencyChange}
-                className={inputClass}
-              >
-                <option value="">Select a sector...</option>
-                <option value="Tractors & Heavy Machinery Rental">Tractors &amp; Heavy Machinery Rental</option>
-                <option value="Harvesting & Combine Services">Harvesting &amp; Combine Services</option>
-                <option value="Seeding & Tillage Equipment">Seeding &amp; Tillage Equipment</option>
-                <option value="Crop Protection & Spraying">Crop Protection &amp; Spraying</option>
-                <option value="Irrigation & Water Systems">Irrigation &amp; Water Systems</option>
-                <option value="Hay, Forage & Balers">Hay, Forage &amp; Balers</option>
-                <option value="Agricultural Transport & Trailers">Agricultural Transport &amp; Trailers</option>
-                <option value="Agricultural Cooperative (CUMA)">Agricultural Cooperative (CUMA)</option>
-                <option value="Multi-Service Agricultural Fleet">Multi-Service Agricultural Fleet</option>
-              </select>
+                onChange={(val) =>
+                  setAgencyData((prev) => ({ ...prev, businessSector: val }))
+                }
+                placeholder="Select a sector..."
+                options={[
+                  { value: 'Tractors & Heavy Machinery Rental', label: 'Tractors & Heavy Machinery Rental' },
+                  { value: 'Harvesting & Combine Services', label: 'Harvesting & Combine Services' },
+                  { value: 'Seeding & Tillage Equipment', label: 'Seeding & Tillage Equipment' },
+                  { value: 'Crop Protection & Spraying', label: 'Crop Protection & Spraying' },
+                  { value: 'Irrigation & Water Systems', label: 'Irrigation & Water Systems' },
+                  { value: 'Hay, Forage & Balers', label: 'Hay, Forage & Balers' },
+                  { value: 'Agricultural Transport & Trailers', label: 'Agricultural Transport & Trailers' },
+                  { value: 'Agricultural Cooperative (CUMA)', label: 'Agricultural Cooperative (CUMA)' },
+                  { value: 'Multi-Service Agricultural Fleet', label: 'Multi-Service Agricultural Fleet' },
+                ]}
+              />
             </div>
           </div>
 
@@ -501,16 +502,17 @@ export default function AgencyRegistrationSteps({
                 placeholder="Document title (e.g. RC Extract)"
                 className={`${inputClass} sm:col-span-4`}
               />
-              <select
+              <CustomSelect
                 value={docType}
-                onChange={(e) => setDocType(e.target.value)}
-                className={`${inputClass} sm:col-span-2`}
-              >
-                <option value="RC">RC</option>
-                <option value="ICE">ICE</option>
-                <option value="IF">IF</option>
-                <option value="OTHER">Other</option>
-              </select>
+                onChange={setDocType}
+                className="sm:col-span-2"
+                options={[
+                  { value: 'RC', label: 'RC' },
+                  { value: 'ICE', label: 'ICE' },
+                  { value: 'IF', label: 'IF' },
+                  { value: 'OTHER', label: 'Other' },
+                ]}
+              />
               <input
                 type="text"
                 value={docUrl}
