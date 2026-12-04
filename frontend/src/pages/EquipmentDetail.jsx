@@ -67,8 +67,8 @@ export default function EquipmentDetail() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
         <button
           type="button"
-          onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-[#1B6B3A] mb-5 transition-colors cursor-pointer"
+          onClick={() => navigate('/explore')}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-[#1B6B3A] dark:hover:text-emerald-400 mb-5 transition-colors cursor-pointer"
         >
           <ChevronLeft size={16} />
           Back to explore

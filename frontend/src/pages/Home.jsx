@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
 import Layout from '../components/Layout'
 import HeroSection from '../components/HeroSection'
-import ReservationSidebar from '../components/ReservationSidebar'
 import CustomSelect from '../components/CustomSelect'
 import EquipmentMap, { resolveEquipmentCoords } from '../components/EquipmentMap'
 import {
@@ -25,6 +24,7 @@ import {
   Check,
   X,
   ChevronDown,
+  ChevronRight,
   Plus,
   Edit3,
   Trash2,
@@ -67,9 +67,7 @@ function enrichEquipment(eq, idx) {
 
 function MachineCard({
   eq,
-  selected,
   favorite,
-  onSelect,
   onToggleFavorite,
   onOpenDetail,
   listView,
@@ -81,16 +79,22 @@ function MachineCard({
 }) {
   return (
     <article
-      className={`bg-white dark:bg-[#111A15] rounded-lg border transition-all overflow-hidden group ${
-        selected
-          ? 'border-[#1B6B3A] ring-2 ring-[#1B6B3A]/25'
-          : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'
-      } ${listView ? 'flex flex-col sm:flex-row' : 'flex flex-col'}`}
+      onClick={onOpenDetail}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpenDetail()
+        }
+      }}
+      className={`bg-white dark:bg-[#111A15] rounded-lg border border-gray-200 dark:border-white/10 hover:border-[#1B6B3A]/60 dark:hover:border-emerald-500/50 transition-all overflow-hidden group cursor-pointer ${
+        listView ? 'flex flex-col sm:flex-row' : 'flex flex-col'
+      }`}
     >
       {/* Photo */}
       <div
-        onClick={onOpenDetail}
-        className={`relative bg-gray-100 dark:bg-white/5 overflow-hidden cursor-pointer ${
+        className={`relative bg-gray-100 dark:bg-white/5 overflow-hidden ${
           listView ? 'sm:w-64 h-44 sm:h-auto shrink-0' : 'h-44 w-full'
         }`}
       >
@@ -133,10 +137,7 @@ function MachineCard({
                   {eq.isAvailable ? 'Available' : 'Unavailable'}
                 </span>
               </div>
-              <h3
-                onClick={onOpenDetail}
-                className="font-display font-bold text-gray-900 dark:text-white text-base leading-snug mt-0.5 hover:text-[#1B6B3A] dark:hover:text-emerald-400 transition-colors cursor-pointer truncate"
-              >
+              <h3 className="font-display font-bold text-gray-900 dark:text-white text-base leading-snug mt-0.5 group-hover:text-[#1B6B3A] dark:group-hover:text-emerald-400 transition-colors truncate">
                 {eq.name}
               </h3>
             </div>
@@ -172,28 +173,17 @@ function MachineCard({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onSelect(eq)}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors inline-flex items-center gap-1 shrink-0 cursor-pointer ${
-              selected
-                ? 'bg-[#1B6B3A] text-white'
-                : 'bg-white dark:bg-white/[0.04] border border-gray-300 dark:border-white/15 text-gray-800 dark:text-gray-200 hover:border-[#1B6B3A] hover:text-[#1B6B3A]'
-            }`}
-          >
-            {selected ? (
-              <>
-                <Check size={13} />
-                Selected
-              </>
-            ) : (
-              'Reserve'
-            )}
-          </button>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 dark:text-gray-400 group-hover:text-[#1B6B3A] dark:group-hover:text-emerald-400 transition-colors shrink-0">
+            View details
+            <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
         </div>
 
         {canManage && (
-          <div className="flex items-center flex-wrap gap-1.5 pt-3 mt-3 border-t border-gray-100">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center flex-wrap gap-1.5 pt-3 mt-3 border-t border-gray-100 dark:border-white/10"
+          >
             <button
               type="button"
               onClick={() => onEdit(eq)}
@@ -485,11 +475,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── MAIN 2-COLUMN WORKSPACE ── */}
+      {/* ── MAIN CATALOG WORKSPACE ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT: Catalog (8 cols) */}
-          <div className="lg:col-span-8">
+        <div>
             {/* Results Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
@@ -643,7 +631,7 @@ export default function Home() {
               <div
                 className={
                   viewMode === 'grid'
-                    ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
+                    ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
                     : 'space-y-4'
                 }
               >
@@ -652,9 +640,7 @@ export default function Home() {
                     key={eq.id}
                     eq={eq}
                     listView={viewMode === 'list'}
-                    selected={selectedEquipment?.id === eq.id}
                     favorite={isFavorite(eq.id)}
-                    onSelect={setSelectedEquipment}
                     onToggleFavorite={toggleFavorite}
                     onOpenDetail={() => navigate(`/equipments/${eq.id}`)}
                     canManage={canManageEquipment(eq)}
@@ -678,20 +664,6 @@ export default function Home() {
                 </button>
               </div>
             )}
-          </div>
-
-          {/* RIGHT: Sticky Live Reservation Sidebar (4 cols) */}
-          <div className="lg:col-span-4">
-            <ReservationSidebar
-              equipment={selectedEquipment || filtered[0]}
-              startDate={startDate}
-              endDate={endDate}
-              onDatesChange={(s, e) => {
-                setStartDate(s)
-                setEndDate(e)
-              }}
-            />
-          </div>
         </div>
       </section>
 
