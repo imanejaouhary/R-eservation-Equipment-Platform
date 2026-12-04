@@ -201,16 +201,25 @@ export default function AgencyRegistrationSteps({
               <label htmlFor="businessSector" className={labelClass}>
                 Business sector <span className="text-red-600">*</span>
               </label>
-              <input
+              <select
                 id="businessSector"
                 name="businessSector"
-                type="text"
                 required
                 value={agencyData.businessSector}
                 onChange={handleAgencyChange}
-                placeholder="Heavy tractor & harvester rental"
                 className={inputClass}
-              />
+              >
+                <option value="">Select a sector...</option>
+                <option value="Tractors & Heavy Machinery Rental">Tractors &amp; Heavy Machinery Rental</option>
+                <option value="Harvesting & Combine Services">Harvesting &amp; Combine Services</option>
+                <option value="Seeding & Tillage Equipment">Seeding &amp; Tillage Equipment</option>
+                <option value="Crop Protection & Spraying">Crop Protection &amp; Spraying</option>
+                <option value="Irrigation & Water Systems">Irrigation &amp; Water Systems</option>
+                <option value="Hay, Forage & Balers">Hay, Forage &amp; Balers</option>
+                <option value="Agricultural Transport & Trailers">Agricultural Transport &amp; Trailers</option>
+                <option value="Agricultural Cooperative (CUMA)">Agricultural Cooperative (CUMA)</option>
+                <option value="Multi-Service Agricultural Fleet">Multi-Service Agricultural Fleet</option>
+              </select>
             </div>
           </div>
 
