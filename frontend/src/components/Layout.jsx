@@ -122,14 +122,14 @@ export default function Layout({ children }) {
               <div className="flex items-center gap-2">
                 <Link
                   to="/profile"
-                  title="My profile"
+                  title="Profile & settings"
                   className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-gray-50 border border-gray-200 hover:border-[#1B6B3A]/40 transition-colors"
                 >
                   <span className="w-6 h-6 rounded-full bg-[#1B6B3A] text-white flex items-center justify-center text-[11px] font-bold">
                     {userInitials}
                   </span>
                   <span className="hidden sm:inline text-xs font-semibold text-gray-800">
-                    {currentUser.firstName || currentUser.username}
+                    Profile
                   </span>
                 </Link>
                 <button
