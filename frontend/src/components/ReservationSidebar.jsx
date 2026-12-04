@@ -171,8 +171,8 @@ export default function ReservationSidebar({
       : 'Select dates'
 
   return (
-    <aside className="space-y-2.5 lg:sticky lg:top-20">
-      <div className={`bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 shadow-sm ${compact ? 'p-4' : 'p-5'}`}>
+    <aside className={compact ? 'h-full flex flex-col' : 'space-y-3 lg:sticky lg:top-20'}>
+      <div className={`bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 shadow-sm ${compact ? 'p-4 h-full flex flex-col justify-between' : 'p-5'}`}>
         {/* Selected Equipment Header */}
         {!compact && (
           <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
@@ -269,8 +269,8 @@ export default function ReservationSidebar({
                       : isStart || isEnd
                       ? 'bg-[#1B6B3A] text-white font-bold rounded-lg shadow-2xs cursor-pointer'
                       : inRange
-                      ? 'bg-[#E6F4EA] text-[#1B6B3A] font-semibold cursor-pointer'
-                      : 'text-gray-700 hover:bg-gray-100 rounded-lg cursor-pointer'
+                      ? 'bg-[#E6F4EA] dark:bg-emerald-950/70 text-[#1B6B3A] dark:text-emerald-300 font-semibold cursor-pointer'
+                      : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg cursor-pointer'
                   }`}
                 >
                   {format(day, 'd')}

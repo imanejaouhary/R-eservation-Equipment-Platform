@@ -64,20 +64,20 @@ export default function EquipmentDetail() {
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 py-5">
         <button
           type="button"
           onClick={() => navigate('/explore')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-[#1B6B3A] dark:hover:text-emerald-400 mb-3 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:text-[#1B6B3A] dark:hover:text-emerald-400 mb-3.5 transition-colors cursor-pointer"
         >
           <ChevronLeft size={16} />
           Back to explore
         </button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:items-stretch">
           {/* Left: Details */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="relative rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 h-48 sm:h-56 lg:h-[235px] border border-gray-200 dark:border-white/10">
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <div className="relative rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 h-52 sm:h-60 lg:h-auto lg:flex-1 lg:min-h-[220px] border border-gray-200 dark:border-white/10">
               <img
                 src={getEquipmentImage(equipment)}
                 alt={equipment?.name}
