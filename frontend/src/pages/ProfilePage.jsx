@@ -21,6 +21,7 @@ import {
   XCircle,
   CreditCard,
   Camera,
+  Clock,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import AgencyProfileSection from '../components/AgencyProfileSection';
@@ -273,6 +274,11 @@ export default function ProfilePage() {
   const roleLabel = ROLE_LABELS[role] || role;
   const dashboardPath = getDashboardPathForRole(role);
   const isVerified = profile?.emailVerified === true || profile?.verified === true;
+  const agencyVerificationStatus =
+    profile?.agencyProfile?.verificationStatus ||
+    profile?.agencyVerificationStatus ||
+    currentUser?.agencyVerificationStatus ||
+    'PENDING';
 
   const initials =
     `${profile?.firstName?.[0] || ''}${profile?.lastName?.[0] || ''}`.toUpperCase() ||
@@ -449,7 +455,24 @@ export default function ProfilePage() {
                     <div className="flex items-center justify-between gap-3">
                       <dt className="text-gray-500 dark:text-gray-400">Status</dt>
                       <dd>
-                        {isVerified ? (
+                        {role === 'AGENCY' ? (
+                          agencyVerificationStatus === 'VERIFIED' ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Verified
+                            </span>
+                          ) : agencyVerificationStatus === 'SUSPENDED' ? (
+                            <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400 font-medium">
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              Suspended
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
+                              <Clock className="w-3.5 h-3.5" />
+                              Pending approval
+                            </span>
+                          )
+                        ) : isVerified ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Verified
