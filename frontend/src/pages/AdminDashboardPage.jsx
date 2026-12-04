@@ -103,6 +103,13 @@ export default function AdminDashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
+              to="/admin/approvals"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Approvals
+            </Link>
+            <Link
               to="/admin/reclamations"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
             >

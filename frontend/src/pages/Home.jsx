@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { equipmentApi } from '../api/equipmentApi'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
+import { isEquipmentApproved } from '../utils/equipmentApprovals'
 import Layout from '../components/Layout'
 import HeroSection from '../components/HeroSection'
 import CustomSelect from '../components/CustomSelect'
@@ -398,10 +399,10 @@ export default function Home() {
   }, [equipments, availableOnly])
 
   const filtered = useMemo(() => {
-    let base =
-      activeCategory === 'ALL'
-        ? equipments
-        : equipments.filter((e) => e.category === activeCategory)
+    let base = equipments.filter((e) => isEquipmentApproved(e.id))
+    if (activeCategory !== 'ALL') {
+      base = base.filter((e) => e.category === activeCategory)
+    }
 
     if (availableOnly) {
       base = base.filter((e) => e.isAvailable !== false)

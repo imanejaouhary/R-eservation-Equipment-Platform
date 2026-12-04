@@ -40,6 +40,7 @@ export default function Layout({ children }) {
       return [
         { type: 'link', to: '/admin/dashboard', label: 'Admin Dashboard' },
         { type: 'link', to: '/admin/users', label: 'Users' },
+        { type: 'link', to: '/admin/approvals', label: 'Approvals' },
         { type: 'link', to: '/admin/reclamations', label: 'Reclamations' },
       ]
     }

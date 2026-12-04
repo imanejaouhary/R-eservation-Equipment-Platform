@@ -32,6 +32,7 @@ import AdminAccessPage from './pages/AdminAccessPage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import AdminTokenGatePage from './pages/AdminTokenGatePage';
 import AdminReclamationsPage from './pages/AdminReclamationsPage';
+import AdminApprovalsPage from './pages/AdminApprovalsPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import { getDashboardPathForRole } from './utils/roleRoutes';
@@ -212,6 +213,14 @@ export default function App() {
               element={
                 <ProtectedRoute adminOnly>
                   <AdminReclamationsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/approvals"
+              element={
+                <ProtectedRoute adminOnly>
+                  <AdminApprovalsPage />
                 </ProtectedRoute>
               }
             />

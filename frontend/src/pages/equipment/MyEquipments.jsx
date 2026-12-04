@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Layout from '../../components/Layout'
 import OwnerBookingsSection from '../../components/OwnerBookingsSection'
 import { equipmentApi } from '../../api/equipmentApi'
+import { getEquipmentApproval } from '../../utils/equipmentApprovals'
 import { useAuth } from '../../context/AuthContext'
 import { normalizeRole } from '../../utils/roleRoutes'
 import { CATEGORY_LABELS, getEquipmentImage } from '../../data/equipmentAssets'
@@ -797,17 +798,33 @@ export default function MyEquipments({ ownerId = null }) {
                             <div className="absolute bottom-3 left-3 flex items-center gap-1.5">
                               <span
                                 className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs ${
-                                  eq.isAvailable
-                                    ? 'bg-[#1B6B3A]/95 text-white'
-                                    : 'bg-red-600/95 text-white'
+                                  getEquipmentApproval(eq.id).status === 'PENDING'
+                                    ? 'bg-amber-500/95 text-white'
+                                    : getEquipmentApproval(eq.id).status === 'REJECTED'
+                                      ? 'bg-red-600/95 text-white'
+                                      : eq.isAvailable
+                                        ? 'bg-[#1B6B3A]/95 text-white'
+                                        : 'bg-red-600/95 text-white'
                                 }`}
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${
-                                    eq.isAvailable ? 'bg-emerald-300' : 'bg-red-200'
+                                    getEquipmentApproval(eq.id).status === 'PENDING'
+                                      ? 'bg-amber-200'
+                                      : getEquipmentApproval(eq.id).status === 'REJECTED'
+                                        ? 'bg-red-200'
+                                        : eq.isAvailable
+                                          ? 'bg-emerald-300'
+                                          : 'bg-red-200'
                                   }`}
                                 />
-                                {eq.isAvailable ? 'Available' : 'Unavailable'}
+                                {getEquipmentApproval(eq.id).status === 'PENDING'
+                                  ? 'Pending Admin Approval'
+                                  : getEquipmentApproval(eq.id).status === 'REJECTED'
+                                    ? 'Rejected by Admin'
+                                    : eq.isAvailable
+                                      ? 'Available'
+                                      : 'Unavailable'}
                               </span>
 
                               <span
@@ -876,9 +893,11 @@ export default function MyEquipments({ ownerId = null }) {
                             const isThisItemUpdating = updatingAvailabilityId === eq.id
                             const isAnyItemUpdating = updatingAvailabilityId !== null
                             const isDeletingAny = deleting || equipmentToDelete !== null
+                            const approval = getEquipmentApproval(eq.id)
+                            const isApprovalBlocked = approval.status !== 'APPROVED'
                             const cannotActivate = !isOperational && !eq.isAvailable
                             const isAvailabilityDisabled =
-                              isAgencyRestricted || isAnyItemUpdating || isDeletingAny || cannotActivate
+                              isAgencyRestricted || isApprovalBlocked || isAnyItemUpdating || isDeletingAny || cannotActivate
 
                             const titleText = isAgencyRestricted
                               ? agencyStatus === 'SUSPENDED'

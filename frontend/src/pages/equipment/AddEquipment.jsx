@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import Layout from '../../components/Layout'
 import { equipmentApi } from '../../api/equipmentApi'
+import { setEquipmentApproval } from '../../utils/equipmentApprovals'
+import { toast } from 'sonner'
 import { useAuth } from '../../context/AuthContext'
 import { normalizeRole } from '../../utils/roleRoutes'
 import {
@@ -228,12 +230,17 @@ export default function AddEquipment({
         year: String(formData.year ?? '').trim() !== '' ? Number(String(formData.year).trim()) : null,
         instantBook: Boolean(formData.instantBook),
         status: formData.status,
-        isAvailable: formData.status === 'OPERATIONAL' ? Boolean(formData.isAvailable) : false,
+        isAvailable: false,
         ownerId: Number(ownerId),
       }
 
       const res = await equipmentApi.createEquipment(payload)
       const created = res.data
+
+      if (created?.id) {
+        setEquipmentApproval(created.id, 'PENDING')
+      }
+      toast.info('Machine submitted! Waiting for Admin approval before publishing.')
 
       setSuccessCreated(created)
 
