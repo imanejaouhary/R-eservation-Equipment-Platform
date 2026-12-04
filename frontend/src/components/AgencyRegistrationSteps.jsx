@@ -27,6 +27,21 @@ export const AGENCY_STEPS = [
   { id: 4, key: 'D', shortTitle: 'Admin', title: 'SECTION D – Account administrator' },
 ];
 
+const MOROCCO_REGIONS = {
+  'Tanger-Tétouan-Al Hoceïma': ['Tanger', 'Tétouan', 'Al Hoceïma', 'Larache', 'Ksar El Kébir', 'Chefchaouen', 'Ouezzane', 'Fnideq', 'M\'diq'],
+  'L\'Oriental': ['Oujda', 'Nador', 'Berkane', 'Taourirt', 'Jerada', 'Guercif', 'Driouch', 'Figuig'],
+  'Fès-Meknès': ['Fès', 'Meknès', 'Taza', 'Sefrou', 'Ifrane', 'El Hajeb', 'Boulemane', 'Moulay Yacoub', 'Taounate'],
+  'Rabat-Salé-Kénitra': ['Rabat', 'Salé', 'Kénitra', 'Témara', 'Skhirat', 'Khémisset', 'Sidi Kacem', 'Sidi Slimane'],
+  'Béni Mellal-Khénifra': ['Béni Mellal', 'Khouribga', 'Khénifra', 'Fquih Ben Salah', 'Azilal', 'Kasba Tadla'],
+  'Casablanca-Settat': ['Casablanca', 'Mohammédia', 'El Jadida', 'Settat', 'Berrechid', 'Benslimane', 'Sidi Bennour', 'Mediouna', 'Nouaceur'],
+  'Marrakech-Safi': ['Marrakech', 'Safi', 'Essaouira', 'El Kelâa des Sraghna', 'Chichaoua', 'Rehamna', 'Youssoufia', 'Al Haouz'],
+  'Drâa-Tafilalet': ['Errachidia', 'Ouarzazate', 'Midelt', 'Tinghir', 'Zagora'],
+  'Souss-Massa': ['Agadir', 'Inezgane', 'Aït Melloul', 'Taroudant', 'Tiznit', 'Chtouka-Aït Baha', 'Tata'],
+  'Guelmim-Oued Noun': ['Guelmim', 'Tan-Tan', 'Sidi Ifni', 'Assa-Zag'],
+  'Laâyoune-Sakia El Hamra': ['Laâyoune', 'Boujdour', 'Tarfaya', 'Es-Semara'],
+  'Dakhla-Oued Ed-Dahab': ['Dakhla', 'Aousserd'],
+};
+
 export default function AgencyRegistrationSteps({
   agencyStep,
   setAgencyStep,
@@ -350,32 +365,56 @@ export default function AgencyRegistrationSteps({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="city" className={labelClass}>
-                City
+              <label htmlFor="region" className={labelClass}>
+                Region
               </label>
-              <input
-                id="city"
-                name="city"
-                type="text"
-                value={agencyData.city}
-                onChange={handleAgencyChange}
-                placeholder="Meknès"
-                className={inputClass}
+              <CustomSelect
+                id="region"
+                value={agencyData.region}
+                placeholder="Select region"
+                options={[
+                  { value: '', label: 'Select region' },
+                  ...Object.keys(MOROCCO_REGIONS).map((reg) => ({
+                    value: reg,
+                    label: reg,
+                  })),
+                ]}
+                onChange={(val) => {
+                  const cities = MOROCCO_REGIONS[val] || [];
+                  setAgencyData((prev) => ({
+                    ...prev,
+                    region: val,
+                    city: cities.includes(prev.city) ? prev.city : '',
+                  }));
+                }}
               />
             </div>
 
             <div>
-              <label htmlFor="region" className={labelClass}>
-                Region
+              <label htmlFor="city" className={labelClass}>
+                City
               </label>
-              <input
-                id="region"
-                name="region"
-                type="text"
-                value={agencyData.region}
-                onChange={handleAgencyChange}
-                placeholder="Fès-Meknès"
-                className={inputClass}
+              <CustomSelect
+                id="city"
+                value={agencyData.city}
+                placeholder={agencyData.region ? 'Select city' : 'Select a region first'}
+                options={
+                  agencyData.region && MOROCCO_REGIONS[agencyData.region]
+                    ? [
+                        { value: '', label: 'Select city' },
+                        ...MOROCCO_REGIONS[agencyData.region].map((c) => ({
+                          value: c,
+                          label: c,
+                        })),
+                      ]
+                    : [{ value: '', label: 'Select a region first' }]
+                }
+                onChange={(val) =>
+                  setAgencyData((prev) => ({
+                    ...prev,
+                    city: val,
+                  }))
+                }
               />
             </div>
           </div>

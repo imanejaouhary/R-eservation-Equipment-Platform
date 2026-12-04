@@ -99,6 +99,16 @@
   background-color: #131D17;
   color: #F3F4F6;
 }
+:where(.dark) input:-webkit-autofill,
+:where(.dark) input:-webkit-autofill:hover,
+:where(.dark) input:-webkit-autofill:focus,
+:where(.dark) textarea:-webkit-autofill,
+:where(.dark) select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #0D140F inset !important;
+  -webkit-text-fill-color: #F3F4F6 !important;
+  caret-color: #F3F4F6;
+  transition: background-color 5000s ease-in-out 0s;
+}
 
 .hero-stripes {
   background-image: repeating-linear-gradient(
