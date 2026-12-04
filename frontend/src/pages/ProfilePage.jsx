@@ -19,9 +19,11 @@ import {
   EyeOff,
   RotateCcw,
   XCircle,
+  CreditCard,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import AgencyProfileSection from '../components/AgencyProfileSection';
+import PaymentSettingsSection from '../components/PaymentSettingsSection';
 import { getUserById, updateUser, checkUsernameAvailability } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS, getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes';
@@ -253,6 +255,7 @@ export default function ProfilePage() {
   const navTabs = [
     { id: 'general', label: 'General', icon: User },
     { id: 'security', label: 'Security', icon: Lock },
+    { id: 'payment', label: 'Payment', icon: CreditCard },
     ...(role === 'AGENCY'
       ? [{ id: 'agency', label: 'Agency profile', icon: Building2 }]
       : []),
@@ -728,6 +731,10 @@ export default function ProfilePage() {
                   </div>
                 </form>
               </section>
+            )}
+
+            {activeTab === 'payment' && (
+              <PaymentSettingsSection userId={profile?.id} fullName={fullName} />
             )}
 
             {activeTab === 'agency' && role === 'AGENCY' && profile?.id && (
