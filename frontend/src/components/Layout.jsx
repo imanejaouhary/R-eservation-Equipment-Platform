@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Menu, X, Sun, Moon, LogOut } from 'lucide-react'
+import { Menu, X, Sun, Moon, LogOut } from 'lucide-react'
+import NotificationsBell from './NotificationsBell'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes'
@@ -127,13 +128,7 @@ export default function Layout({ children }) {
               {theme === 'dark' ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
             </button>
 
-            <button
-              className="relative p-2 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors cursor-pointer"
-              aria-label="Notifications"
-            >
-              <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full ring-2 ring-white dark:ring-[#131D17]" />
-            </button>
+            <NotificationsBell />
 
             {currentUser ? (
               <div className="flex items-center gap-2">
