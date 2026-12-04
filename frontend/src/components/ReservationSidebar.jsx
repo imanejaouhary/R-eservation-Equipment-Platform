@@ -58,6 +58,7 @@ export default function ReservationSidebar({
   startDate,
   endDate,
   onDatesChange,
+  compact = false,
 }) {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
@@ -170,46 +171,48 @@ export default function ReservationSidebar({
       : 'Select dates'
 
   return (
-    <aside className="space-y-3 lg:sticky lg:top-20">
-      <div className="bg-white rounded-2xl border border-gray-200/90 shadow-sm p-5">
+    <aside className="space-y-2.5 lg:sticky lg:top-20">
+      <div className={`bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 shadow-sm ${compact ? 'p-4' : 'p-5'}`}>
         {/* Selected Equipment Header */}
-        <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
-          <img
-            src={getEquipmentImage(equipment)}
-            alt={equipment.name}
-            className="w-14 h-12 rounded-xl object-cover bg-gray-100 shrink-0"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-              Your reservation
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate(`/equipments/${equipment.id}`)}
-              className="font-display font-bold text-gray-900 text-sm truncate block hover:text-[#1B6B3A] transition-colors cursor-pointer text-left w-full"
-            >
-              {equipment.name}
-            </button>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5 truncate">
-              <span>{CATEGORY_LABELS[equipment.category] || equipment.category}</span>
-              {equipment.horsePower && (
-                <>
-                  <span>·</span>
-                  <span>{equipment.horsePower} HP</span>
-                </>
-              )}
-              <span>·</span>
-              <span className="inline-flex items-center gap-0.5 text-gray-700 font-medium">
-                <Star size={11} className="text-amber-400 fill-amber-400" />
-                {equipment.rating ?? '4.9'}
-              </span>
+        {!compact && (
+          <div className="flex items-center gap-3 pb-4 border-b border-gray-100">
+            <img
+              src={getEquipmentImage(equipment)}
+              alt={equipment.name}
+              className="w-14 h-12 rounded-xl object-cover bg-gray-100 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                Your reservation
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/equipments/${equipment.id}`)}
+                className="font-display font-bold text-gray-900 text-sm truncate block hover:text-[#1B6B3A] transition-colors cursor-pointer text-left w-full"
+              >
+                {equipment.name}
+              </button>
+              <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5 truncate">
+                <span>{CATEGORY_LABELS[equipment.category] || equipment.category}</span>
+                {equipment.horsePower && (
+                  <>
+                    <span>·</span>
+                    <span>{equipment.horsePower} HP</span>
+                  </>
+                )}
+                <span>·</span>
+                <span className="inline-flex items-center gap-0.5 text-gray-700 font-medium">
+                  <Star size={11} className="text-amber-400 fill-amber-400" />
+                  {equipment.rating ?? '4.9'}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Interactive Month Calendar */}
-        <div className="py-4 border-b border-gray-100">
-          <div className="flex items-center justify-between mb-3">
+        <div className={`${compact ? 'pb-2.5' : 'py-4'} border-b border-gray-100 dark:border-white/10`}>
+          <div className={`flex items-center justify-between ${compact ? 'mb-1.5' : 'mb-3'}`}>
             <button
               type="button"
               onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
@@ -260,7 +263,7 @@ export default function ReservationSidebar({
                   type="button"
                   disabled={isPast}
                   onClick={() => handleDayClick(day)}
-                  className={`h-8 w-full text-xs font-medium transition-all flex items-center justify-center ${
+                  className={`${compact ? 'h-7' : 'h-8'} w-full text-xs font-medium transition-all flex items-center justify-center ${
                     isPast
                       ? 'text-gray-300 cursor-not-allowed'
                       : isStart || isEnd
@@ -293,7 +296,7 @@ export default function ReservationSidebar({
         </div>
 
         {/* Options Toggles */}
-        <div className="py-4 space-y-3 border-b border-gray-100">
+        <div className={`${compact ? 'py-2.5 space-y-2' : 'py-4 space-y-3'} border-b border-gray-100 dark:border-white/10`}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-[#EDF7F0] text-[#1B6B3A] flex items-center justify-center shrink-0">
@@ -384,7 +387,7 @@ export default function ReservationSidebar({
         </div>
 
         {/* Price Breakdown */}
-        <div className="py-4 space-y-2 text-xs">
+        <div className={`${compact ? 'py-2.5 space-y-1' : 'py-4 space-y-2'} text-xs`}>
           <div className="flex justify-between text-gray-600">
             <span>
               €{pricePerDay} × {days} {days === 1 ? 'day' : 'days'}
@@ -439,7 +442,7 @@ export default function ReservationSidebar({
           type="button"
           onClick={handleReserve}
           disabled={submitting || !equipment.isAvailable}
-          className="w-full bg-[#1B6B3A] hover:bg-[#15572F] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold text-sm py-3 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
+          className={`w-full bg-[#1B6B3A] hover:bg-[#15572F] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold text-sm ${compact ? 'py-2.5' : 'py-3'} rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs`}
         >
           {submitting ? (
             <>
@@ -451,21 +454,25 @@ export default function ReservationSidebar({
           )}
         </button>
 
-        <p className="text-[11px] text-gray-400 text-center mt-2.5">
-          You won&apos;t be charged until the owner confirms.
+        <p className="text-[11px] text-gray-400 text-center mt-2">
+          {compact
+            ? 'Free cancellation up to 48h · Charged only after confirmation.'
+            : "You won't be charged until the owner confirms."}
         </p>
       </div>
 
       {/* Free cancellation note */}
-      <div className="bg-[#FDF8EC] border border-[#F3E3BD] rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-gray-700">
-        <div className="w-6 h-6 rounded-full bg-[#F5E6C4] text-[#9A6B16] flex items-center justify-center shrink-0 mt-0.5">
-          <RotateCcw size={12} />
+      {!compact && (
+        <div className="bg-[#FDF8EC] border border-[#F3E3BD] rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-gray-700">
+          <div className="w-6 h-6 rounded-full bg-[#F5E6C4] text-[#9A6B16] flex items-center justify-center shrink-0 mt-0.5">
+            <RotateCcw size={12} />
+          </div>
+          <p className="leading-relaxed">
+            <span className="font-semibold text-gray-900">Free cancellation</span> up to 48 h before
+            pickup. Weather-related delays? Reschedule at no cost.
+          </p>
         </div>
-        <p className="leading-relaxed">
-          <span className="font-semibold text-gray-900">Free cancellation</span> up to 48 h before
-          pickup. Weather-related delays? Reschedule at no cost.
-        </p>
-      </div>
+      )}
     </aside>
   )
 }
