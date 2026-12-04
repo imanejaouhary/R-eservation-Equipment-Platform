@@ -56,6 +56,12 @@ export const registerUser = ({
 
 export const getCurrentUser = () => axiosClient.get("/users/me");
 
+export const checkUsernameAvailability = (username, excludeUserId, config = {}) =>
+  axiosClient.get("/users/check-username", {
+    params: { username, ...(excludeUserId ? { excludeUserId } : {}) },
+    ...config,
+  });
+
 export const getUserById = (id) => axiosClient.get(`/users/${id}`);
 
 export const updateUser = (id, data) => axiosClient.put(`/users/${id}`, data);

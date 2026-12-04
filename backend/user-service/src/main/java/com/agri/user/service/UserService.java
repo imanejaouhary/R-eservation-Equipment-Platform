@@ -178,6 +178,15 @@ public class UserService {
 
     // ─── UPDATE ───────────────────────────────────────────────────────────
 
+    public boolean isUsernameAvailable(String username, Long excludeUserId) {
+        if (username == null || username.isBlank()) {
+            return false;
+        }
+        return userRepository.findByUsernameIgnoreCase(username.trim())
+                .map(found -> excludeUserId != null && found.getId().equals(excludeUserId))
+                .orElse(true);
+    }
+
     public UserDTO updateUser(Long id, UserDTO userDTO) {
         User existingUser = findOrThrow(id);
 

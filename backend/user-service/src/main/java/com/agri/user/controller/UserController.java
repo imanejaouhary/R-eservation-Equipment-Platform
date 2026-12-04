@@ -74,6 +74,26 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", message));
     }
 
+    // ─── USERNAME AVAILABILITY ──────────────────────────────────────────────
+    @GetMapping("/check-username")
+    public ResponseEntity<Map<String, Object>> checkUsernameAvailability(
+            @RequestParam("username") String username,
+            @RequestParam(value = "excludeUserId", required = false) Long excludeUserId) {
+        String trimmed = username == null ? "" : username.trim();
+        if (trimmed.length() < 3) {
+            return ResponseEntity.ok(Map.of(
+                    "username", trimmed,
+                    "available", false,
+                    "reason", "too_short"
+            ));
+        }
+        boolean available = userService.isUsernameAvailable(trimmed, excludeUserId);
+        return ResponseEntity.ok(Map.of(
+                "username", trimmed,
+                "available", available
+        ));
+    }
+
     // ─── CURRENT AUTHENTICATED USER ─────────────────────────────────────────
     @GetMapping("/me")
     public ResponseEntity<UserDTO> getCurrentUser(Authentication authentication) {

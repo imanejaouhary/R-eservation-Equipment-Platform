@@ -18,10 +18,11 @@ import {
   Eye,
   EyeOff,
   RotateCcw,
+  XCircle,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import AgencyProfileSection from '../components/AgencyProfileSection';
-import { getUserById, updateUser } from '../api/userApi';
+import { getUserById, updateUser, checkUsernameAvailability } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS, getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes';
 
@@ -37,6 +38,8 @@ export default function ProfilePage() {
   const [firstName, setFirstName] = useState(initialUser?.firstName || '');
   const [lastName, setLastName] = useState(initialUser?.lastName || '');
   const [username, setUsername] = useState(initialUser?.username || '');
+  const [usernameStatus, setUsernameStatus] = useState('idle'); // idle | checking | available | taken | invalid
+  const [usernameHint, setUsernameHint] = useState('');
 
   // Password state
   const [newPassword, setNewPassword] = useState('');
@@ -92,6 +95,51 @@ export default function ProfilePage() {
   const trimmedFirst = firstName.trim();
   const trimmedLast = lastName.trim();
   const trimmedUsername = username.trim();
+
+  // Live debounced username availability check (Instagram-style)
+  useEffect(() => {
+    const currentHandle = (profile?.username || '').trim();
+    if (!trimmedUsername || trimmedUsername.toLowerCase() === currentHandle.toLowerCase()) {
+      setUsernameStatus('idle');
+      setUsernameHint('');
+      return;
+    }
+
+    if (trimmedUsername.length < 3 || !/^[a-zA-Z0-9._-]+$/.test(trimmedUsername)) {
+      setUsernameStatus('invalid');
+      setUsernameHint('Min 3 characters. Use only letters, numbers, ".", "_" or "-".');
+      return;
+    }
+
+    setUsernameStatus('checking');
+    setUsernameHint('Checking availability...');
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await checkUsernameAvailability(trimmedUsername, profile?.id, {
+          signal: controller.signal,
+        });
+        const data = res?.data ?? res;
+        if (data?.available) {
+          setUsernameStatus('available');
+          setUsernameHint(`@${trimmedUsername} is available`);
+        } else {
+          setUsernameStatus('taken');
+          setUsernameHint(`@${trimmedUsername} is already taken`);
+        }
+      } catch (err) {
+        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
+        setUsernameStatus('idle');
+        setUsernameHint('');
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedUsername, profile?.username, profile?.id]);
 
   const hasProfileChanges =
     trimmedFirst !== (profile?.firstName || '').trim() ||
@@ -471,12 +519,44 @@ export default function ProfilePage() {
                           id="username"
                           type="text"
                           required
+                          spellCheck={false}
+                          autoComplete="off"
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
                           placeholder="Username"
-                          className={inputClass}
+                          className={`${inputClass} pr-10 ${
+                            usernameStatus === 'available'
+                              ? 'border-emerald-500 dark:border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              : usernameStatus === 'taken' || usernameStatus === 'invalid'
+                                ? 'border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                                : ''
+                          }`}
                         />
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          {usernameStatus === 'checking' && (
+                            <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+                          )}
+                          {usernameStatus === 'available' && (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          )}
+                          {(usernameStatus === 'taken' || usernameStatus === 'invalid') && (
+                            <XCircle className="w-4 h-4 text-red-500" />
+                          )}
+                        </div>
                       </div>
+                      {usernameHint && (
+                        <p
+                          className={`text-[11px] mt-1.5 font-medium ${
+                            usernameStatus === 'available'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : usernameStatus === 'taken' || usernameStatus === 'invalid'
+                                ? 'text-red-600 dark:text-red-400'
+                                : 'text-gray-400 dark:text-gray-500'
+                          }`}
+                        >
+                          {usernameHint}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -515,7 +595,13 @@ export default function ProfilePage() {
                     )}
                     <button
                       type="submit"
-                      disabled={!hasProfileChanges || savingProfile}
+                      disabled={
+                        !hasProfileChanges ||
+                        savingProfile ||
+                        usernameStatus === 'checking' ||
+                        usernameStatus === 'taken' ||
+                        usernameStatus === 'invalid'
+                      }
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#16532D] hover:bg-[#124425] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
                       {savingProfile ? (
