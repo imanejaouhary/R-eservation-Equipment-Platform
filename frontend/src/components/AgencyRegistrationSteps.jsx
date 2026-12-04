@@ -489,9 +489,9 @@ export default function AgencyRegistrationSteps({
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-[#F7F5EF]/70 p-3 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-800">
-              <FileText className="w-3.5 h-3.5 text-[#1B6A2E]" />
+          <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-[#F7F5EF] dark:bg-white/[0.04] p-3.5 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-800 dark:text-gray-200">
+              <FileText className="w-3.5 h-3.5 text-[#1B6A2E] dark:text-emerald-400" />
               <span>Supporting documents (for professional verification)</span>
             </div>
 
@@ -500,13 +500,13 @@ export default function AgencyRegistrationSteps({
                 {agencyData.documents.map((doc, idx) => (
                   <li
                     key={`${doc.title}-${idx}`}
-                    className="flex items-center justify-between gap-2 bg-white px-3 py-1.5 rounded-lg border border-gray-200 text-xs"
+                    className="flex items-center justify-between gap-2 bg-white dark:bg-[#111713] px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/10 text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-1.5 py-0.5 rounded bg-[#EDF7F0] text-[#1B6A2E] font-bold text-[10px]">
+                      <span className="px-1.5 py-0.5 rounded bg-[#EDF7F0] dark:bg-emerald-950/60 text-[#1B6A2E] dark:text-emerald-400 font-bold text-[10px]">
                         {doc.documentType}
                       </span>
-                      <span className="font-medium text-gray-900 truncate">{doc.title}</span>
+                      <span className="font-medium text-gray-900 dark:text-gray-100 truncate">{doc.title}</span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {doc.fileUrl && (
@@ -514,7 +514,7 @@ export default function AgencyRegistrationSteps({
                           href={doc.fileUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[#1B6A2E] hover:underline inline-flex items-center gap-0.5 font-semibold"
+                          className="text-[#1B6A2E] dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 font-semibold"
                         >
                           <ExternalLink className="w-3 h-3" /> View
                         </a>
@@ -522,7 +522,7 @@ export default function AgencyRegistrationSteps({
                       <button
                         type="button"
                         onClick={() => handleRemoveDocument(idx)}
-                        className="text-red-600 hover:text-red-700 cursor-pointer"
+                        className="text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
                         aria-label="Remove document"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -559,7 +559,10 @@ export default function AgencyRegistrationSteps({
                 placeholder="Document URL or upload"
                 className={`${inputClass} sm:col-span-3`}
               />
-              <label className="sm:col-span-1 h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 cursor-pointer">
+              <label
+                title="Upload document"
+                className="sm:col-span-1 h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-[#0D110E] hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200 cursor-pointer transition-colors"
+              >
                 <Upload className="w-3.5 h-3.5" />
                 <input
                   type="file"
@@ -571,7 +574,7 @@ export default function AgencyRegistrationSteps({
               <button
                 type="button"
                 onClick={handleAddDocument}
-                className="sm:col-span-2 h-10 inline-flex items-center justify-center gap-1 rounded-lg bg-[#EDF7F0] text-[#1B6A2E] hover:bg-emerald-100 text-xs font-bold cursor-pointer"
+                className="sm:col-span-2 h-10 inline-flex items-center justify-center gap-1 rounded-lg bg-[#16532D] hover:bg-[#124425] text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add

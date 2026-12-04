@@ -114,51 +114,55 @@ export default function AgencyDashboardPage() {
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {/* Hero Banner */}
-        <section className="bg-[#1B6A2E] rounded-[20px] p-6 sm:p-8 text-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+        {/* Clean Operations Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-200 dark:border-white/10">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E5A93C] text-gray-900 text-xs font-bold uppercase tracking-wide">
-                <Building2 className="w-3.5 h-3.5" />
-                <span>Agency Space</span>
-              </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                {agencyName}
+              </h1>
               {verificationLabel && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                    liveVerificationStatus === 'VERIFIED'
+                      ? 'bg-emerald-500/10 text-[#1B6B3A] dark:text-emerald-400 border-emerald-500/25'
+                      : liveVerificationStatus === 'SUSPENDED'
+                        ? 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/25'
+                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'
+                  }`}
+                >
                   {verificationLabel}
                 </span>
               )}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {agencyName} · Operations Dashboard
-            </h1>
-            <p className="text-sm text-white/85 mt-1 max-w-2xl">
-              Monitor your equipment fleet, handle incoming rental requests, and follow your agency payouts.
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Monitor your equipment fleet, handle incoming rental requests, and track payouts.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/equipments/manage"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              Manage fleet
+            </Link>
             {canManageEquipment && (
               <Link
                 to="/agency/equipments/new"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#E5A93C] text-gray-900 hover:bg-[#d89b2d] transition-colors shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16532D] hover:bg-[#124425] text-white transition-colors"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
                 Add equipment
               </Link>
             )}
-            <Link
-              to="/equipments/manage"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-[#1B6A2E] hover:bg-green-50 transition-colors shadow-xs"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              Manage fleet
-            </Link>
           </div>
-        </section>
+        </header>
 
         {!canManageEquipment && (
-          <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs sm:text-sm">
+          <div className="rounded-lg border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-900 dark:text-amber-200 flex items-start gap-3 text-xs sm:text-sm">
             <ShieldAlert className="w-5 h-5 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5" />
             <div>
               <p className="font-bold">
@@ -177,46 +181,46 @@ export default function AgencyDashboardPage() {
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Listed machines
             </p>
-            <p className="font-display text-2xl font-extrabold text-gray-900 mt-1">
+            <p className="font-display text-2xl font-extrabold text-gray-900 dark:text-white mt-1">
               {loading || fleetStats.total === null ? '—' : fleetStats.total}
             </p>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {servicesUnavailable.equipment ? 'Equipment service offline' : 'Total fleet in catalog'}
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Available now
             </p>
-            <p className="font-display text-2xl font-extrabold text-[#1B6A2E] mt-1">
+            <p className="font-display text-2xl font-extrabold text-[#1B6A2E] dark:text-emerald-400 mt-1">
               {loading || fleetStats.available === null ? '—' : fleetStats.available}
             </p>
-            <p className="text-xs text-gray-500 mt-1">Ready for booking</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Ready for booking</p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Unavailable
             </p>
-            <p className="font-display text-2xl font-extrabold text-amber-700 mt-1">
+            <p className="font-display text-2xl font-extrabold text-amber-700 dark:text-amber-400 mt-1">
               {loading || fleetStats.unavailable === null ? '—' : fleetStats.unavailable}
             </p>
-            <p className="text-xs text-gray-500 mt-1">Maintenance or paused</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Maintenance or paused</p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-2xs">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          <div className="bg-white dark:bg-[#111713] rounded-lg border border-gray-200 dark:border-white/10 p-5">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
               Pending bookings
             </p>
-            <p className="font-display text-2xl font-extrabold text-gray-900 mt-1">
+            <p className="font-display text-2xl font-extrabold text-gray-900 dark:text-white mt-1">
               {loading || servicesUnavailable.reservation ? '—' : pendingRequestsCount}
             </p>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {servicesUnavailable.reservation
                 ? 'Reservation service offline'
                 : 'Awaiting agency confirmation'}
@@ -277,25 +281,25 @@ export default function AgencyDashboardPage() {
                 <div className="h-12 bg-gray-100 rounded-xl animate-pulse" />
               </div>
             ) : ownerBookings.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-200 bg-[#F7F5EF]/60 p-5 text-center">
-                <p className="text-sm font-medium text-gray-700">No owner bookings yet</p>
-                <p className="text-xs text-gray-500 mt-1">
+              <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-5 text-center">
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-200">No owner bookings yet</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Incoming farmer booking requests will appear here as soon as rentals are created.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-gray-100 dark:divide-white/10">
                 {ownerBookings.slice(0, 4).map((b) => (
                   <div key={b.id} className="py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 truncate">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
                         Booking #{b.id} · Equipment #{b.equipmentId}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
                         User #{b.userId} · {b.startDate ? String(b.startDate).slice(0, 10) : '—'}
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EDF7F0] text-[#1B6A2E]">
+                    <span className="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-[#1B6A2E] dark:text-emerald-400">
                       {b.status || 'PENDING'}
                     </span>
                   </div>
@@ -312,11 +316,11 @@ export default function AgencyDashboardPage() {
             icon={CreditCard}
             className="lg:col-span-2"
           >
-            <div className="rounded-xl border border-dashed border-gray-200 bg-[#F7F5EF]/60 p-5">
-              <p className="text-sm font-medium text-gray-800">
+            <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-5">
+              <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
                 Reserved integration zone for agency revenue statistics
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 Team members can integrate payout history, revenue charts, and utilization metrics here without modifying other agency routes.
               </p>
             </div>
