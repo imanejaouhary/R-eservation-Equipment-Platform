@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { reservationApi } from '../api/reservationApi'
 import { paymentApi } from '../api/paymentApi'
+import { equipmentApi } from '../api/equipmentApi'
+import { markEquipmentBooked } from '../utils/equipmentApprovals'
 import Layout from '../components/Layout'
 import { getEquipmentImage } from '../data/equipmentAssets'
 import {
@@ -135,6 +137,16 @@ export default function Checkout() {
 
     try {
       await paymentApi.confirmReservation(reservationId, { paymentMethod })
+
+      const eqId = reservation?.equipmentId || reservation?.equipment?.id
+      if (eqId) {
+        markEquipmentBooked(eqId)
+        try {
+          await equipmentApi.updateAvailability(eqId, false)
+        } catch {
+          // ignore if client role is not permitted to patch equipment directly
+        }
+      }
 
       // confirmReservation returns the updated Reservation (whose .id is reservationId, not paymentId).
       // Fetch the real payment record created for this reservation:

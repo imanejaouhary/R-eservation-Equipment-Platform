@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { useFavorites } from '../context/FavoritesContext'
+import { isEquipmentBooked } from '../utils/equipmentApprovals'
 import { CATEGORY_LABELS, getEquipmentImage } from '../data/equipmentAssets'
 import { Heart, MapPin, Tractor, ArrowRight } from 'lucide-react'
 
@@ -113,14 +114,20 @@ export default function FavoritesPage() {
                     <span className="text-xs text-gray-500 dark:text-gray-400">
                       {eq.horsePower ? `${eq.horsePower} HP` : eq.status || 'Operational'}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/equipments/${eq.id}`)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6B3A] dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
-                      Reserve
-                      <ArrowRight size={13} />
-                    </button>
+                    {eq.isAvailable === false || isEquipmentBooked(eq.id) ? (
+                      <span className="text-xs font-semibold text-red-500 dark:text-red-400 cursor-not-allowed">
+                        Reserved
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/equipments/${eq.id}`)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6B3A] dark:text-emerald-400 hover:underline cursor-pointer"
+                      >
+                        Reserve
+                        <ArrowRight size={13} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>

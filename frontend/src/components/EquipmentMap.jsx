@@ -255,13 +255,18 @@ export default function EquipmentMap({
         onSelectEquipment?.(eq);
       });
 
+      const isReserved = eq.isAvailable === false;
       const popupHtml = `
         <div style="min-width:170px;font-family:system-ui,sans-serif;">
           <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:2px;">${eq.name}</div>
           <div style="font-size:11px;color:#6b7280;margin-bottom:6px;">${eq.location || 'Location not specified'}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-weight:700;font-size:12px;color:#16532D;">${eq.pricePerDay ?? 0} €/day</span>
-            <button data-eq-detail="${eq.id}" style="background:#16532D;color:#fff;border:none;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;">Details</button>
+            <span style="font-weight:700;font-size:12px;color:${isReserved ? '#dc2626' : '#16532D'};">${eq.pricePerDay ?? 0} €/day</span>
+            ${
+              isReserved
+                ? '<span style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:600;">Reserved</span>'
+                : `<button data-eq-detail="${eq.id}" style="background:#16532D;color:#fff;border:none;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;">Details</button>`
+            }
           </div>
         </div>
       `;

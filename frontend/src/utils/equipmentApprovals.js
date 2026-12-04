@@ -38,3 +38,36 @@ export function isEquipmentApproved(id) {
   const entry = getEquipmentApproval(id);
   return entry.status === 'APPROVED';
 }
+
+const BOOKED_STORAGE_KEY = 'agriloc-booked-equipments';
+
+export function getBookedEquipmentIds() {
+  try {
+    const raw = localStorage.getItem(BOOKED_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+export function markEquipmentBooked(id) {
+  if (id === undefined || id === null) return;
+  const list = getBookedEquipmentIds();
+  const key = String(id);
+  if (!list.includes(key)) {
+    try {
+      localStorage.setItem(BOOKED_STORAGE_KEY, JSON.stringify([...list, key]));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+export function isEquipmentBooked(id) {
+  if (id === undefined || id === null) return false;
+  return getBookedEquipmentIds().includes(String(id));
+}
