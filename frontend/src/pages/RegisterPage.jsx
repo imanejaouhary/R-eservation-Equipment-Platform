@@ -11,7 +11,6 @@ import {
   EyeOff,
   Check,
   Circle,
-  ShieldCheck,
   ArrowRight,
   Loader2,
 } from 'lucide-react';
@@ -23,7 +22,7 @@ import AgencyRegistrationSteps from '../components/AgencyRegistrationSteps';
 import AuthShell from '../components/AuthShell';
 
 const StrengthBar = memo(({ strength }) => (
-  <div className="mt-2 flex items-center gap-3">
+  <div className="flex items-center gap-3">
     <div className="flex-1 flex gap-1.5 h-1.5 rounded overflow-hidden">
       {[1, 2, 3, 4].map((i) => (
         <div
@@ -37,12 +36,12 @@ const StrengthBar = memo(({ strength }) => (
                   : i === 3
                     ? 'bg-amber-400'
                     : 'bg-[#1B6B3A]'
-              : 'bg-gray-200 dark:bg-gray-700'
+              : 'bg-gray-200 dark:bg-white/10'
           }`}
         />
       ))}
     </div>
-    <span className="text-[11px] font-semibold text-gray-600">
+    <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">
       {['Weak', 'Fair', 'Good', 'Strong'][strength - 1] || 'Weak'}
     </span>
   </div>
@@ -283,10 +282,10 @@ export default function RegisterPage() {
 
   const criteriaList = useMemo(
     () => [
-      { label: 'At least 8 characters', valid: formData.password.length >= 8 },
-      { label: 'At least 1 uppercase letter', valid: /[A-Z]/.test(formData.password) },
-      { label: 'At least 1 number', valid: /\d/.test(formData.password) },
-      { label: 'At least 1 special character', valid: /[^A-Za-z0-9]/.test(formData.password) },
+      { label: '8+ characters', valid: formData.password.length >= 8 },
+      { label: '1 uppercase', valid: /[A-Z]/.test(formData.password) },
+      { label: '1 number', valid: /\d/.test(formData.password) },
+      { label: '1 symbol', valid: /[^A-Za-z0-9]/.test(formData.password) },
     ],
     [formData.password]
   );
@@ -298,45 +297,46 @@ export default function RegisterPage() {
   const isAgency = formData.role === 'AGENCY';
 
   const inputClass =
-    'w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 dark:border-[#26382E] bg-gray-50/60 dark:bg-[#19261E] text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:bg-white dark:focus:bg-[#131D17] focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/15 transition-all';
-  const labelClass = 'block text-xs font-semibold text-gray-700 mb-1';
+    'w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white placeholder:text-gray-400 shadow-2xs focus:outline-none focus:border-[#1B6B3A] focus:ring-4 focus:ring-[#1B6B3A]/10 transition-all';
+  const labelClass = 'block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1';
 
   return (
     <AuthShell
-      badge={isAgency ? 'Partner Agency Onboarding' : 'Create Your Account'}
       headline={
         isAgency
-          ? 'Grow your agricultural equipment rental business.'
-          : 'Reserve the right machine, right when your fields need it.'
+          ? 'Turn idle machinery into steady farm revenue.'
+          : 'Get the right equipment in your field, on schedule.'
       }
-      subtitle={
+      quote={
         isAgency
-          ? 'List your fleet, receive verified bookings, and track payouts with full breakdown protection.'
-          : 'Rent verified tractors, combine harvesters, and implements from trusted local farmers and agencies.'
+          ? '“Listing our 6 tractors and combine on AgriLoc filled every quiet week between harvests. Payments arrive like clockwork.”'
+          : '“No more calling ten neighbors during peak harvest. I check live availability, book with insurance, and get back to work.”'
       }
+      author={isAgency ? 'SARL Beauce Agri' : 'Lucie Bernard'}
+      authorRole={isAgency ? 'Verified Fleet Partner · Bonneval' : 'Organic Grower · Mainvilliers'}
       topRightText="Already have an account?"
       topRightLink="/login"
       topRightLabel="Sign in"
       wide={isAgency && step === 'form'}
     >
       {step === 'emailSent' ? (
-        <div className="max-w-md mx-auto py-4 text-center flex flex-col items-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#EDF7F0] text-[#1B6B3A] flex items-center justify-center mb-4">
-            <Mail className="w-7 h-7" />
+        <div className="py-4 text-center flex flex-col items-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#EDF7F0] dark:bg-emerald-950/50 text-[#1B6B3A] dark:text-emerald-400 flex items-center justify-center mb-4">
+            <Mail className="w-6 h-6" />
           </div>
 
-          <h2 className="font-display text-2xl font-extrabold text-gray-900 mb-2">
-            Verify your email
+          <h2 className="font-display text-2xl font-extrabold text-gray-900 dark:text-white mb-2">
+            Check your inbox
           </h2>
 
-          <p className="text-sm text-gray-600 mb-5">
+          <p className="text-[13px] text-gray-500 dark:text-gray-400 mb-5 max-w-sm">
             We sent a 6-digit verification code to{' '}
-            <strong className="text-gray-900">{emailSent}</strong>. Enter it below to activate
-            your account.
+            <strong className="text-gray-900 dark:text-white">{emailSent}</strong>. Enter it below
+            to activate your account.
           </p>
 
           {registeredRole === 'AGENCY' && (
-            <div className="w-full text-xs text-amber-800 bg-[#FDF8EC] border border-[#F3E3BD] rounded-xl p-3.5 mb-4 text-left">
+            <div className="w-full text-xs text-amber-800 dark:text-amber-200 bg-[#FDF8EC] dark:bg-amber-950/30 border border-[#F3E3BD] dark:border-amber-800/40 rounded-xl p-3.5 mb-4 text-left">
               Your agency profile is saved as <strong>Pending verification</strong>. Email
               verification activates your login while an administrator reviews your business details.
             </div>
@@ -357,7 +357,7 @@ export default function RegisterPage() {
           )}
 
           {resendError && (
-            <div className="w-full mb-3 flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs text-left">
+            <div className="w-full mb-3 flex items-start gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs text-left">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{resendError}</span>
             </div>
@@ -371,7 +371,7 @@ export default function RegisterPage() {
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
               placeholder="000000"
-              className="w-full h-13 rounded-xl border border-gray-300 bg-gray-50/70 dark:bg-[#0B120E] text-gray-900 dark:text-white text-center font-mono text-2xl font-bold tracking-[0.45em] focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/20"
+              className="w-full h-13 rounded-xl border border-gray-200 dark:border-white/15 bg-gray-50/70 dark:bg-white/[0.04] text-gray-900 dark:text-white text-center font-mono text-2xl font-bold tracking-[0.45em] focus:outline-none focus:border-[#1B6B3A] focus:ring-4 focus:ring-[#1B6B3A]/15"
             />
             <button
               type="submit"
@@ -396,117 +396,74 @@ export default function RegisterPage() {
             type="button"
             disabled={resendLoading}
             onClick={handleResendVerification}
-            className="w-full h-10 border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-semibold rounded-xl disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full h-10 border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 text-xs font-semibold rounded-xl disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {resendLoading ? 'Sending...' : 'Resend verification code'}
           </button>
 
-          <Link to="/login" className="mt-5 text-xs text-[#1B6B3A] hover:underline font-semibold">
+          <Link to="/login" className="mt-5 text-xs text-[#1B6B3A] dark:text-emerald-400 hover:underline font-semibold">
             ← Back to sign in
           </Link>
         </div>
       ) : (
-        <div className={isAgency ? 'w-full' : 'max-w-lg mx-auto'}>
-          <div className="mb-5">
-            <h2 className="font-display text-2xl font-extrabold text-gray-900 tracking-tight">
-              {isAgency ? 'Create your agency account' : 'Create your AgriLoc account'}
+        <div>
+          <div className="mb-6">
+            <h2 className="font-display text-2xl sm:text-[28px] font-extrabold text-gray-900 dark:text-white tracking-tight">
+              {isAgency ? 'Partner Agency Setup' : 'Create your account'}
             </h2>
-            <p className="text-xs sm:text-sm text-gray-500 mt-1">
-              Choose your account type and fill in your details below
+            <p className="text-[13px] text-gray-500 dark:text-gray-400 mt-1">
+              Get started in less than 2 minutes.
             </p>
           </div>
 
           {error && (
-            <div className="mb-4 flex items-start gap-2 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm">
+            <div className="mb-4 flex items-start gap-2 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="mb-4 flex items-start gap-2 p-3.5 rounded-xl bg-[#EDF7F0] border border-emerald-200 text-[#1B6B3A] text-xs sm:text-sm">
+            <div className="mb-4 flex items-start gap-2 p-3.5 rounded-xl bg-[#EDF7F0] border border-emerald-200 text-[#1B6B3A] text-xs">
               <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{success}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Account Type Selector */}
-            <div>
-              <label className={labelClass}>Account type</label>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError('');
-                    setFormData((prev) => ({ ...prev, role: 'USER' }));
-                  }}
-                  className={`relative flex items-center gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    formData.role === 'USER'
-                      ? 'border-[#1B6B3A] bg-[#EDF7F0] ring-2 ring-[#1B6B3A]/15'
-                      : 'border-gray-200 bg-gray-50/60 hover:bg-gray-100/70'
-                  }`}
-                >
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      formData.role === 'USER'
-                        ? 'bg-[#1B6B3A] text-white'
-                        : 'bg-gray-200/80 text-gray-500'
-                    }`}
-                  >
-                    <User size={16} />
-                  </div>
-                  <div className="min-w-0">
-                    <p
-                      className={`text-xs font-bold ${
-                        formData.role === 'USER' ? 'text-[#1B6B3A]' : 'text-gray-800'
-                      }`}
-                    >
-                      Farmer / Member
-                    </p>
-                    <p className="text-[11px] text-gray-500 truncate">I want to rent</p>
-                  </div>
-                  {formData.role === 'USER' && (
-                    <Check className="absolute top-2.5 right-2.5 w-4 h-4 text-[#1B6B3A]" />
-                  )}
-                </button>
+            {/* Linear/Stripe-style Segmented Control */}
+            <div className="p-1 bg-gray-100 dark:bg-white/[0.05] rounded-xl grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setFormData((prev) => ({ ...prev, role: 'USER' }));
+                }}
+                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  formData.role === 'USER'
+                    ? 'bg-white dark:bg-[#15221B] text-gray-900 dark:text-white shadow-xs'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                }`}
+              >
+                <User size={14} className={formData.role === 'USER' ? 'text-[#1B6B3A] dark:text-emerald-400' : ''} />
+                Farmer (Rent)
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError('');
-                    setFormData((prev) => ({ ...prev, role: 'AGENCY' }));
-                  }}
-                  className={`relative flex items-center gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    formData.role === 'AGENCY'
-                      ? 'border-[#1B6B3A] bg-[#EDF7F0] ring-2 ring-[#1B6B3A]/15'
-                      : 'border-gray-200 bg-gray-50/60 hover:bg-gray-100/70'
-                  }`}
-                >
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      formData.role === 'AGENCY'
-                        ? 'bg-[#1B6B3A] text-white'
-                        : 'bg-gray-200/80 text-gray-500'
-                    }`}
-                  >
-                    <Building2 size={16} />
-                  </div>
-                  <div className="min-w-0">
-                    <p
-                      className={`text-xs font-bold ${
-                        formData.role === 'AGENCY' ? 'text-[#1B6B3A]' : 'text-gray-800'
-                      }`}
-                    >
-                      Agency / Owner
-                    </p>
-                    <p className="text-[11px] text-gray-500 truncate">I list machines</p>
-                  </div>
-                  {formData.role === 'AGENCY' && (
-                    <Check className="absolute top-2.5 right-2.5 w-4 h-4 text-[#1B6B3A]" />
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setFormData((prev) => ({ ...prev, role: 'AGENCY' }));
+                }}
+                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  formData.role === 'AGENCY'
+                    ? 'bg-white dark:bg-[#15221B] text-gray-900 dark:text-white shadow-xs'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                }`}
+              >
+                <Building2 size={14} className={formData.role === 'AGENCY' ? 'text-[#1B6B3A] dark:text-emerald-400' : ''} />
+                Agency (List fleet)
+              </button>
             </div>
 
             {isAgency ? (
@@ -660,17 +617,17 @@ export default function RegisterPage() {
                 </div>
 
                 {showCriteria && formData.password && (
-                  <div className="bg-gray-50 dark:bg-[#19261E] rounded-xl p-3 border border-gray-200/80 space-y-2">
+                  <div className="bg-gray-50 dark:bg-white/[0.03] rounded-xl p-3 border border-gray-200/80 dark:border-white/10 space-y-2">
                     <StrengthBar strength={strength} />
-                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
                       {criteriaList.map((c) => (
-                        <div key={c.label} className="flex items-center gap-1.5 text-[11px]">
+                        <div key={c.label} className="flex items-center gap-1 text-[11px]">
                           {c.valid ? (
-                            <Check className="w-3.5 h-3.5 text-[#1B6B3A] shrink-0" />
+                            <Check className="w-3 h-3 text-[#1B6B3A] dark:text-emerald-400 shrink-0" />
                           ) : (
-                            <Circle className="w-3.5 h-3.5 text-gray-300 shrink-0" />
+                            <Circle className="w-3 h-3 text-gray-300 dark:text-gray-600 shrink-0" />
                           )}
-                          <span className={c.valid ? 'text-[#1B6B3A] font-medium' : 'text-gray-500'}>
+                          <span className={c.valid ? 'text-[#1B6B3A] dark:text-emerald-400 font-medium' : 'text-gray-500'}>
                             {c.label}
                           </span>
                         </div>
@@ -679,22 +636,22 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer pt-1">
+                <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 cursor-pointer pt-0.5">
                   <input
                     type="checkbox"
                     id="terms"
                     checked={termsAccepted}
                     onChange={(e) => setTermsAccepted(e.target.checked)}
                     required
-                    className="h-4 w-4 accent-[#1B6B3A] border-gray-300 rounded"
+                    className="h-3.5 w-3.5 accent-[#1B6B3A] border-gray-300 rounded"
                   />
                   <span>
-                    I accept the{' '}
-                    <a href="#" className="text-[#1B6B3A] hover:underline font-semibold">
-                      Terms of Service
+                    I agree to the{' '}
+                    <a href="#" className="text-gray-900 dark:text-white hover:underline font-medium">
+                      Terms
                     </a>{' '}
                     and{' '}
-                    <a href="#" className="text-[#1B6B3A] hover:underline font-semibold">
+                    <a href="#" className="text-gray-900 dark:text-white hover:underline font-medium">
                       Privacy Policy
                     </a>
                   </span>
@@ -713,7 +670,7 @@ export default function RegisterPage() {
                 >
                   {loading ? (
                     <>
-                      <Loader2 size={17} className="animate-spin" />
+                      <Loader2 size={16} className="animate-spin" />
                       Creating account...
                     </>
                   ) : (
@@ -727,9 +684,9 @@ export default function RegisterPage() {
             )}
           </form>
 
-          <p className="mt-5 pt-4 border-t border-gray-100 text-center text-xs text-gray-500">
+          <p className="mt-6 text-center text-xs text-gray-500 dark:text-gray-400">
             Already have an account?{' '}
-            <Link to="/login" className="text-[#1B6B3A] hover:underline font-semibold">
+            <Link to="/login" className="text-[#1B6B3A] dark:text-emerald-400 font-semibold hover:underline">
               Sign in
             </Link>
           </p>

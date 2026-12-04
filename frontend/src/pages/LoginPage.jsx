@@ -135,39 +135,37 @@ export default function LoginPage() {
   };
 
   const inputClass =
-    'w-full h-11 pl-10 pr-11 rounded-xl border border-gray-200 dark:border-[#26382E] bg-gray-50/60 dark:bg-[#19261E] text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:bg-white dark:focus:bg-[#131D17] focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/15 transition-all';
+    'w-full h-11 pl-10 pr-11 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.04] text-sm text-gray-900 dark:text-white placeholder:text-gray-400 shadow-2xs focus:outline-none focus:border-[#1B6B3A] focus:ring-4 focus:ring-[#1B6B3A]/10 transition-all';
 
   return (
     <AuthShell
-      badge="Welcome Back"
-      headline="Pick up right where your fields left off."
-      subtitle="Sign in to manage your upcoming machinery reservations, track payments, or list new agricultural equipment."
+      headline="Reserve the right machine, right when your fields need it."
       topRightText="New to AgriLoc?"
       topRightLink="/register"
       topRightLabel="Create account"
     >
-      <div className="max-w-md mx-auto">
+      <div>
         <div className="mb-7">
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-            Sign in to AgriLoc
+          <h2 className="font-display text-2xl sm:text-[28px] font-extrabold text-gray-900 dark:text-white tracking-tight">
+            Welcome back
           </h2>
-          <p className="text-sm text-gray-500 mt-1.5">
-            Enter your credentials to access your account
+          <p className="text-[13px] text-gray-500 dark:text-gray-400 mt-1.5">
+            Sign in to manage your bookings and equipment fleet.
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs sm:text-sm flex items-start gap-2.5">
+          <div className="mb-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {needsVerification && (
-          <div className="mb-5 p-4 rounded-2xl bg-[#EDF7F0] border border-emerald-200 dark:border-emerald-800/60 space-y-3">
-            <div className="flex items-center gap-2 text-[#1B6B3A] font-semibold text-xs">
+          <div className="mb-5 p-4 rounded-2xl bg-[#EDF7F0] dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-3">
+            <div className="flex items-center gap-2 text-[#1B6B3A] dark:text-emerald-400 font-semibold text-xs">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Enter the 6-digit verification code sent to your email</span>
+              <span>Enter the 6-digit code sent to your email</span>
             </div>
 
             <input
@@ -177,7 +175,7 @@ export default function LoginPage() {
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
               placeholder="000000"
-              className="w-full h-12 rounded-xl border border-emerald-300 bg-white dark:bg-[#0B120E] text-gray-900 dark:text-white text-center font-mono text-2xl font-bold tracking-[0.4em] focus:outline-none focus:border-[#1B6B3A] focus:ring-2 focus:ring-[#1B6B3A]/20"
+              className="w-full h-12 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-[#090F0B] text-gray-900 dark:text-white text-center font-mono text-2xl font-bold tracking-[0.4em] focus:outline-none focus:border-[#1B6B3A] focus:ring-4 focus:ring-[#1B6B3A]/15"
             />
 
             <div className="flex items-center gap-2">
@@ -203,14 +201,16 @@ export default function LoginPage() {
                 type="button"
                 disabled={resendLoading}
                 onClick={handleResend}
-                className="h-10 px-3.5 border border-emerald-300 bg-white dark:bg-[#131D17] hover:bg-emerald-50 text-[#1B6B3A] text-xs font-semibold rounded-xl disabled:opacity-60 transition-colors cursor-pointer"
+                className="h-10 px-3.5 border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-transparent hover:bg-emerald-50 text-[#1B6B3A] dark:text-emerald-400 text-xs font-semibold rounded-xl disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {resendLoading ? 'Sending...' : 'Resend'}
               </button>
             </div>
 
             {resendFeedback && (
-              <p className="text-xs text-[#1B6B3A] font-medium">{resendFeedback}</p>
+              <p className="text-xs text-[#1B6B3A] dark:text-emerald-400 font-medium">
+                {resendFeedback}
+              </p>
             )}
           </div>
         )}
@@ -224,7 +224,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-semibold text-gray-700 mb-1.5"
+              className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5"
             >
               Email or username
             </label>
@@ -238,21 +238,19 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="john.doe@agriloc.com"
+                placeholder="name@company.com"
                 className={inputClass}
               />
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="password"
-                className="block text-xs font-semibold text-gray-700"
-              >
-                Password
-              </label>
-            </div>
+            <label
+              htmlFor="password"
+              className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5"
+            >
+              Password
+            </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -263,13 +261,13 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Enter your password"
                 className={inputClass}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -281,9 +279,9 @@ export default function LoginPage() {
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-[#1B6B3A] border-gray-300 rounded"
+                className="h-3.5 w-3.5 accent-[#1B6B3A] border-gray-300 rounded"
               />
-              <span className="text-gray-600 font-medium">Remember me</span>
+              <span className="text-gray-600 dark:text-gray-400">Remember me for 30 days</span>
             </label>
           </div>
 
@@ -294,7 +292,7 @@ export default function LoginPage() {
           >
             {loading ? (
               <>
-                <Loader2 size={17} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
                 Signing in...
               </>
             ) : (
@@ -306,16 +304,16 @@ export default function LoginPage() {
           </button>
 
           <div className="relative flex items-center py-2">
-            <div className="flex-grow border-t border-gray-200" />
-            <span className="shrink mx-3 text-xs font-medium text-gray-400 uppercase tracking-wider">
-              or
+            <div className="flex-grow border-t border-gray-200 dark:border-white/10" />
+            <span className="shrink mx-3 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
+              or continue with
             </span>
-            <div className="flex-grow border-t border-gray-200" />
+            <div className="flex-grow border-t border-gray-200 dark:border-white/10" />
           </div>
 
           <button
             type="button"
-            className="w-full h-11 flex items-center justify-center gap-2.5 border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+            className="w-full h-11 flex items-center justify-center gap-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] hover:bg-gray-50 dark:hover:bg-white/[0.06] text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path
@@ -323,21 +321,16 @@ export default function LoginPage() {
                 d="M12 10v4h6.4c-.3 2-2 4-6.4 4-3.6 0-6.5-2.9-6.5-6.5S8.4 5 12 5c1.8 0 3 .7 3.7 1.3l2.5-2.5C17.4 2.6 15 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.5 0 9.8-4 9.8-9.8 0-.7-.1-1.3-.2-1.9H12z"
               />
             </svg>
-            Continue with Google
+            Google
           </button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-          <span>
-            No account yet?{' '}
-            <Link to="/register" className="text-[#1B6B3A] font-semibold hover:underline">
-              Create one
-            </Link>
-          </span>
-          <Link to="/admin" className="text-gray-400 hover:text-gray-600 transition-colors">
-            Admin portal
+        <p className="mt-7 text-center text-xs text-gray-500 dark:text-gray-400">
+          Don&apos;t have an account?{' '}
+          <Link to="/register" className="text-[#1B6B3A] dark:text-emerald-400 font-semibold hover:underline">
+            Sign up for free
           </Link>
-        </div>
+        </p>
       </div>
     </AuthShell>
   );
