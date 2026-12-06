@@ -34,6 +34,10 @@ public class UserDTO {
     @NotBlank(message = "Last name is required")
     private String lastName;
 
+    private String phone;
+
+    private String address;
+
     /**
      * Returned in responses as a string (e.g. "USER", "ADMIN", "AGENCY").
      * Ignored on registration — role is always forced to Role.USER.

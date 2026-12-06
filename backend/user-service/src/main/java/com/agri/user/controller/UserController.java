@@ -110,6 +110,13 @@ public class UserController {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
+    // ─── PUBLIC AGENCY SUMMARIES (for Explore equipment cards) ─────────────
+    @GetMapping("/agencies/public")
+    public ResponseEntity<List<Map<String, Object>>> getPublicAgencies(
+            @RequestParam(required = false) List<Long> ids) {
+        return ResponseEntity.ok(agencyProfileService.getPublicAgencySummaries(ids));
+    }
+
     // ─── GET BY ID (authenticated) ────────────────────────────────────────
     @GetMapping("/{id}")
     public ResponseEntity<UserDTO> getUserById(@PathVariable Long id) {

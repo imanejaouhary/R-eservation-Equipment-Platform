@@ -16,7 +16,7 @@ const STORAGE_PREFIX = 'agriloc-payment-settings-';
 
 const DEFAULT_SETTINGS = {
   cards: [],
-  currency: 'EUR',
+  currency: 'MAD',
   billingName: '',
   billingAddress: '',
   taxId: '',
@@ -391,8 +391,8 @@ export default function PaymentSettingsSection({ userId, fullName }) {
                   value={settings.currency}
                   onChange={(val) => setSettings((s) => ({ ...s, currency: val }))}
                   options={[
+                    { value: 'MAD', label: 'MAD (DH) — Dirham Marocain' },
                     { value: 'EUR', label: 'EUR (€) — Euro' },
-                    { value: 'MAD', label: 'MAD (DH) — Moroccan Dirham' },
                     { value: 'USD', label: 'USD ($) — US Dollar' },
                   ]}
                 />
@@ -454,16 +454,14 @@ export default function PaymentSettingsSection({ userId, fullName }) {
                 onClick={() =>
                   setSettings((s) => ({ ...s, autoPayEnabled: !s.autoPayEnabled }))
                 }
-                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                  settings.autoPayEnabled
-                    ? 'bg-[#16532D]'
-                    : 'bg-gray-300 dark:bg-white/20'
-                }`}
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${settings.autoPayEnabled
+                  ? 'bg-[#16532D]'
+                  : 'bg-gray-300 dark:bg-white/20'
+                  }`}
               >
                 <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                    settings.autoPayEnabled ? 'translate-x-4.5' : 'translate-x-1'
-                  }`}
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${settings.autoPayEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                    }`}
                 />
               </button>
             </div>

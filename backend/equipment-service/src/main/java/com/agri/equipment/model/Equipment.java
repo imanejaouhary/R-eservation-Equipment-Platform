@@ -45,7 +45,7 @@ public class Equipment {
     @Column(length = 150)
     private String location;
 
-    @Column(name = "image_url", length = 500)
+    @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
 
     @Column(name = "horse_power")

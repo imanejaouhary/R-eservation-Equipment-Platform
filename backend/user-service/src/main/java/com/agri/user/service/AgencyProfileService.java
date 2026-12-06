@@ -19,7 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -207,6 +209,60 @@ public class AgencyProfileService {
                 .verifiedAt(profile.getVerifiedAt())
                 .updatedAt(profile.getUpdatedAt())
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getPublicAgencySummaries(List<Long> userIds) {
+        List<User> users = (userIds != null && !userIds.isEmpty())
+                ? userRepository.findAllById(userIds)
+                : userRepository.findAll();
+
+        List<Long> ids = users.stream().map(User::getId).collect(Collectors.toList());
+        Map<Long, AgencyProfile> profileByUserId = ids.isEmpty()
+                ? Map.of()
+                : agencyProfileRepository.findByUserIdIn(ids).stream()
+                        .collect(Collectors.toMap(
+                                p -> p.getUser().getId(),
+                                p -> p,
+                                (a, b) -> a
+                        ));
+
+        return users.stream().map(user -> {
+            AgencyProfile profile = profileByUserId.get(user.getId());
+            String fullName = ((user.getFirstName() != null ? user.getFirstName() : "") + " " +
+                    (user.getLastName() != null ? user.getLastName() : "")).trim();
+            if (fullName.isEmpty()) {
+                fullName = user.getUsername();
+            }
+            String companyName = profile != null && trimToNull(profile.getCompanyName()) != null
+                    ? profile.getCompanyName().trim()
+                    : fullName;
+            String logoUrl = profile != null ? trimToNull(profile.getLogoUrl()) : null;
+            boolean verified = profile != null
+                    && profile.getVerificationStatus() == AgencyVerificationStatus.VERIFIED;
+
+            String businessEmail = profile != null && trimToNull(profile.getBusinessEmail()) != null
+                    ? profile.getBusinessEmail().trim()
+                    : trimToNull(user.getEmail());
+            String businessPhone = profile != null && trimToNull(profile.getBusinessPhone()) != null
+                    ? profile.getBusinessPhone().trim()
+                    : trimToNull(user.getPhone());
+            String address = profile != null && trimToNull(profile.getAddress()) != null
+                    ? profile.getAddress().trim()
+                    : trimToNull(user.getAddress());
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("userId", user.getId());
+            item.put("companyName", companyName);
+            item.put("ownerName", companyName);
+            item.put("logoUrl", logoUrl);
+            item.put("businessPhone", businessPhone);
+            item.put("businessEmail", businessEmail);
+            item.put("address", address);
+            item.put("city", profile != null ? trimToNull(profile.getCity()) : null);
+            item.put("verified", verified);
+            return item;
+        }).collect(Collectors.toList());
     }
 
     private String trimToNull(String value) {

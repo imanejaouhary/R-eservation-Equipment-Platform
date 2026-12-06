@@ -44,6 +44,16 @@ public class PaymentController {
      * GET /api/payments/reservation/{reservationId}
      * Retrieve all payments linked to a specific reservation.
      */
+    @GetMapping
+    public ResponseEntity<List<PaymentResponseDTO>> getAllPayments() {
+        return ResponseEntity.ok(paymentService.getAllPayments());
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<PaymentResponseDTO>> getPaymentsByUser(@PathVariable Long userId) {
+        return ResponseEntity.ok(paymentService.getPaymentsByUserId(userId));
+    }
+
     @GetMapping("/reservation/{reservationId}")
     public ResponseEntity<List<PaymentResponseDTO>> getPaymentsByReservation(@PathVariable Long reservationId) {
         List<PaymentResponseDTO> payments = paymentService.getPaymentsByReservationId(reservationId);

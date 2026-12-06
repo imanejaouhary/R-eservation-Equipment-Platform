@@ -42,7 +42,6 @@ public class EquipmentRequestDTO {
     @Size(max = 150, message = "La localisation ne doit pas dépasser 150 caractères")
     private String location;
 
-    @Size(max = 500, message = "L'URL de l'image ne doit pas dépasser 500 caractères")
     private String imageUrl;
 
     @Positive(message = "La puissance (horsePower) doit être positive")

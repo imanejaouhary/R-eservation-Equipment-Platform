@@ -41,9 +41,22 @@ export function isEquipmentApproved(id) {
 
 const BOOKED_STORAGE_KEY = 'agriloc-booked-equipments';
 
+function getBookedStorageKey() {
+  try {
+    const rawUser = localStorage.getItem('currentUser');
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      if (parsed?.id) return `${BOOKED_STORAGE_KEY}:${parsed.id}`;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return `${BOOKED_STORAGE_KEY}:guest`;
+}
+
 export function getBookedEquipmentIds() {
   try {
-    const raw = localStorage.getItem(BOOKED_STORAGE_KEY);
+    const raw = localStorage.getItem(getBookedStorageKey());
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed.map(String);
@@ -60,7 +73,7 @@ export function markEquipmentBooked(id) {
   const key = String(id);
   if (!list.includes(key)) {
     try {
-      localStorage.setItem(BOOKED_STORAGE_KEY, JSON.stringify([...list, key]));
+      localStorage.setItem(getBookedStorageKey(), JSON.stringify([...list, key]));
     } catch {
       // ignore storage errors
     }

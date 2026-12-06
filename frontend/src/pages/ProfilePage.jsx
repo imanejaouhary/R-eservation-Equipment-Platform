@@ -22,6 +22,8 @@ import {
   CreditCard,
   Camera,
   Clock,
+  Phone,
+  MapPin,
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import AgencyProfileSection from '../components/AgencyProfileSection';
@@ -42,6 +44,8 @@ export default function ProfilePage() {
   const [firstName, setFirstName] = useState(initialUser?.firstName || '');
   const [lastName, setLastName] = useState(initialUser?.lastName || '');
   const [username, setUsername] = useState(initialUser?.username || '');
+  const [phone, setPhone] = useState(initialUser?.phone || '');
+  const [address, setAddress] = useState(initialUser?.address || '');
   const [avatarUrl, setAvatarUrl] = useState(() => {
     try {
       return localStorage.getItem(`agriloc-avatar-${initialUser?.id || 'guest'}`) || '';
@@ -85,6 +89,8 @@ export default function ProfilePage() {
           setFirstName(data.firstName || '');
           setLastName(data.lastName || '');
           setUsername(data.username || '');
+          setPhone(data.phone || '');
+          setAddress(data.address || '');
           updateCurrentUser(data);
         }
       })
@@ -106,6 +112,8 @@ export default function ProfilePage() {
   const trimmedFirst = firstName.trim();
   const trimmedLast = lastName.trim();
   const trimmedUsername = username.trim();
+  const trimmedPhone = phone.trim();
+  const trimmedAddress = address.trim();
 
   // Live debounced username availability check (Instagram-style)
   useEffect(() => {
@@ -155,12 +163,16 @@ export default function ProfilePage() {
   const hasProfileChanges =
     trimmedFirst !== (profile?.firstName || '').trim() ||
     trimmedLast !== (profile?.lastName || '').trim() ||
-    trimmedUsername !== (profile?.username || '').trim();
+    trimmedUsername !== (profile?.username || '').trim() ||
+    trimmedPhone !== (profile?.phone || '').trim() ||
+    trimmedAddress !== (profile?.address || '').trim();
 
   const handleResetProfile = () => {
     setFirstName(profile?.firstName || '');
     setLastName(profile?.lastName || '');
     setUsername(profile?.username || '');
+    setPhone(profile?.phone || '');
+    setAddress(profile?.address || '');
     setProfileMessage('');
     setProfileError('');
   };
@@ -182,6 +194,8 @@ export default function ProfilePage() {
         email: profile.email,
         firstName: trimmedFirst,
         lastName: trimmedLast,
+        phone: trimmedPhone,
+        address: trimmedAddress,
       };
       const res = await updateUser(profile.id, payload);
       const updated = res?.data ?? res;
@@ -189,6 +203,8 @@ export default function ProfilePage() {
       setFirstName(updated.firstName || trimmedFirst);
       setLastName(updated.lastName || trimmedLast);
       setUsername(updated.username || trimmedUsername);
+      setPhone(updated.phone ?? trimmedPhone);
+      setAddress(updated.address ?? trimmedAddress);
       updateCurrentUser(updated);
       setProfileMessage('Personal information updated.');
     } catch (err) {
@@ -678,6 +694,48 @@ export default function ProfilePage() {
                       <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5">
                         Your email is linked to your account sign-in and cannot be changed here.
                       </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="phone"
+                          className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                        >
+                          Phone number
+                        </label>
+                        <div className="relative">
+                          <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="phone"
+                            type="tel"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="+212 6 00 00 00 00"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="address"
+                          className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5"
+                        >
+                          Address
+                        </label>
+                        <div className="relative">
+                          <MapPin className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="address"
+                            type="text"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            placeholder="City, street or farm address"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
 

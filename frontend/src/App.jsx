@@ -27,12 +27,15 @@ import RegisterPage from './pages/RegisterPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import UserDashboardPage from './pages/UserDashboardPage';
 import AgencyDashboardPage from './pages/AgencyDashboardPage';
+import AgencyPaymentsPage from './pages/AgencyPaymentsPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminAccessPage from './pages/AdminAccessPage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import AdminTokenGatePage from './pages/AdminTokenGatePage';
 import AdminReclamationsPage from './pages/AdminReclamationsPage';
 import AdminApprovalsPage from './pages/AdminApprovalsPage';
+import AdminPaymentsPage from './pages/AdminPaymentsPage';
+import ReclamationsPage from './pages/ReclamationsPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import { getDashboardPathForRole } from './utils/roleRoutes';
@@ -182,10 +185,26 @@ export default function App() {
               }
             />
             <Route
+              path="/agency/payments"
+              element={
+                <ProtectedRoute allowedRoles={['AGENCY', 'ADMIN']}>
+                  <AgencyPaymentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/profile"
               element={
                 <ProtectedRoute>
                   <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/reclamations"
+              element={
+                <ProtectedRoute allowedRoles={['USER', 'AGENCY']}>
+                  <ReclamationsPage />
                 </ProtectedRoute>
               }
             />
@@ -224,6 +243,14 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/admin/payments"
+              element={
+                <ProtectedRoute adminOnly>
+                  <AdminPaymentsPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* ── Payment Routes (USER only) ── */}
             <Route
@@ -237,7 +264,7 @@ export default function App() {
             <Route
               path="/payments/:id"
               element={
-                <ProtectedRoute allowedRoles={['USER']}>
+                <ProtectedRoute allowedRoles={['USER', 'AGENCY', 'ADMIN']}>
                   <PaymentReceipt />
                 </ProtectedRoute>
               }

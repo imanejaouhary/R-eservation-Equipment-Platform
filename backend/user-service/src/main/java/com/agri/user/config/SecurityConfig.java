@@ -43,7 +43,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/users/verify-email", "/api/users/check-username").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/users/verify-email", "/api/users/check-username", "/api/users/agencies/public").permitAll()
                 .requestMatchers(HttpMethod.POST,
                         "/api/users",
                         "/api/users/register",

@@ -73,6 +73,11 @@ export const updateRole = (id, { role }) =>
 
 export const getAllUsers = () => axiosClient.get("/users");
 
+export const getPublicAgencies = (ids = []) =>
+  axiosClient.get("/users/agencies/public", {
+    params: ids.length > 0 ? { ids: ids.join(",") } : undefined,
+  });
+
 // ── Agency Enterprise Profile ──
 export const getAgencyProfile = (userId) =>
   axiosClient.get(`/users/${userId}/agency-profile`);

@@ -61,22 +61,38 @@ export default function UserDashboardPage() {
         setEquipments(finalEqList);
         setEquipmentMap(Object.fromEntries(finalEqList.map((e) => [e.id, e])));
 
-        // Load payments for user's reservations
-        if (bookingList.length > 0) {
-          const paymentResults = await Promise.allSettled(
-            bookingList.slice(0, 8).map((b) => paymentApi.getPaymentsByReservation(b.id))
-          );
+        // Load all payments for user directly, plus any confirmed/completed bookings
+        if (currentUser?.id) {
+          let userPayments = [];
+          try {
+            const pRes = await paymentApi.getPaymentsByUser(currentUser.id);
+            userPayments = Array.isArray(pRes?.data)
+              ? pRes.data
+              : pRes?.data?.content ?? [];
+          } catch {
+            // fallback to per-reservation lookup
+            const targets = bookingList.filter(
+              (b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED'
+            );
+            const paymentResults = await Promise.allSettled(
+              targets.slice(0, 12).map((b) => paymentApi.getPaymentsByReservation(b.id))
+            );
+            paymentResults.forEach((pr) => {
+              if (pr.status === 'fulfilled') {
+                const pList = Array.isArray(pr.value?.data)
+                  ? pr.value.data
+                  : pr.value?.data?.content ?? [];
+                userPayments.push(...pList);
+              }
+            });
+          }
           if (cancelled) return;
-          const allPayments = [];
-          paymentResults.forEach((pr, idx) => {
-            if (pr.status === 'fulfilled') {
-              const pList = Array.isArray(pr.value?.data)
-                ? pr.value.data
-                : pr.value?.data?.content ?? [];
-              pList.forEach((p) => allPayments.push({ ...p, reservation: bookingList[idx] }));
-            }
-          });
-          setPayments(allPayments);
+          const bookingById = Object.fromEntries(bookingList.map((b) => [String(b.id), b]));
+          const enrichedPayments = userPayments.map((p) => ({
+            ...p,
+            reservation: bookingById[String(p.reservationId)] || null,
+          }));
+          setPayments(enrichedPayments);
         }
       })
       .finally(() => {
@@ -92,9 +108,20 @@ export default function UserDashboardPage() {
     (b) => b.status === 'PENDING' || b.status === 'CONFIRMED'
   ).length;
   const completedBookingsCount = bookings.filter((b) => b.status === 'COMPLETED').length;
-  const totalSpent = payments
+  const paidReservationIds = new Set(
+    payments.filter((p) => p.status === 'SUCCESS').map((p) => String(p.reservationId))
+  );
+  const paymentsTotal = payments
     .filter((p) => p.status === 'SUCCESS')
     .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const unrecordedCompletedTotal = bookings
+    .filter(
+      (b) =>
+        (b.status === 'CONFIRMED' || b.status === 'COMPLETED') &&
+        !paidReservationIds.has(String(b.id))
+    )
+    .reduce((sum, b) => sum + Number(b.totalPrice || 0), 0);
+  const totalSpent = Number((paymentsTotal + unrecordedCompletedTotal).toFixed(2));
 
   const confirmedEquipmentIds = new Set(
     bookings
@@ -191,7 +218,7 @@ export default function UserDashboardPage() {
               Total spent
             </p>
             <p className="font-display text-2xl font-bold text-gray-900 dark:text-white mt-1.5">
-              {loading ? '—' : `€${totalSpent.toLocaleString()}`}
+              {loading ? '—' : `${totalSpent.toLocaleString()} DH`}
             </p>
             <p className="text-xs text-gray-400 mt-1">Confirmed payments</p>
           </div>
@@ -256,7 +283,7 @@ export default function UserDashboardPage() {
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             {b.startDate ? String(b.startDate).slice(0, 10) : '—'} →{' '}
                             {b.endDate ? String(b.endDate).slice(0, 10) : '—'}
-                            {b.totalPrice != null ? ` · €${b.totalPrice}` : ''}
+                            {b.totalPrice != null ? ` · ${b.totalPrice} DH` : ''}
                           </p>
                         </div>
                         <span
@@ -320,24 +347,27 @@ export default function UserDashboardPage() {
                 </div>
               ) : (
                 <div className="divide-y divide-gray-100 dark:divide-white/10">
-                  {payments.slice(0, 4).map((p) => (
-                    <div key={p.id} className="py-3 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                          Payment #{p.id} · €{Number(p.amount || 0).toLocaleString()}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
-                          {p.transactionId || `Reservation #${p.reservationId}`}
-                        </p>
+                  {payments.slice(0, 4).map((p) => {
+                    const eq = p.reservation ? equipmentMap[p.reservation.equipmentId] : null;
+                    return (
+                      <div key={p.id} className="py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                            {eq?.name || `Payment #${p.id}`} · {Number(p.amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+                            {p.paymentMethod || 'CARD'} · {p.status || 'SUCCESS'} · {p.transactionId || `Reservation #${p.reservationId}`}
+                          </p>
+                        </div>
+                        <Link
+                          to={`/payments/${p.id}`}
+                          className="px-3 py-1 rounded-md border border-gray-300 dark:border-white/15 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 shrink-0"
+                        >
+                          Receipt
+                        </Link>
                       </div>
-                      <Link
-                        to={`/payments/${p.id}`}
-                        className="px-3 py-1 rounded-md border border-gray-300 dark:border-white/15 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 shrink-0"
-                      >
-                        Receipt
-                      </Link>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -398,7 +428,7 @@ export default function UserDashboardPage() {
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-sm font-bold text-[#1B6B3A] dark:text-emerald-400">
-                      €{eq.pricePerDay}
+                      {eq.pricePerDay} DH
                     </div>
                     <div className="text-[10px] text-gray-400">/ day</div>
                   </div>

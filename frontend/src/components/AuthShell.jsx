@@ -316,7 +316,7 @@ export default function AuthShell({
 
         {/* Bottom Minimal Footer */}
         <div className="flex items-center justify-between text-[11px] text-gray-400 dark:text-gray-500 pt-4 border-t border-gray-100 dark:border-white/5">
-          <span>© 2025 AgriLoc</span>
+          <span>© 2026 AgriLoc</span>
           <div className="flex items-center gap-4">
             <Link to="/admin" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
               Admin

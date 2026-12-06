@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { paymentApi } from '../api/paymentApi'
 import { reservationApi } from '../api/reservationApi'
+import { equipmentApi } from '../api/equipmentApi'
+import { getPublicAgencies, getUserById } from '../api/userApi'
+import { useAuth } from '../context/AuthContext'
 import Layout from '../components/Layout'
 import { getEquipmentImage } from '../data/equipmentAssets'
 import {
@@ -28,7 +31,7 @@ import { fr } from 'date-fns/locale'
 
 /* ─── helpers ─────────────────────────────────────────────────────────────── */
 function formatDate(dateStr) {
-  if (!dateStr) return '28/11/2026 à 15:30'
+  if (!dateStr) return '—'
   try {
     return format(parseISO(dateStr), 'dd/MM/yyyy à HH:mm', { locale: fr })
   } catch {
@@ -36,7 +39,7 @@ function formatDate(dateStr) {
   }
 }
 function formatDateShort(dateStr) {
-  if (!dateStr) return '28/11/2026'
+  if (!dateStr) return '—'
   try {
     return format(parseISO(dateStr), 'dd/MM/yyyy', { locale: fr })
   } catch {
@@ -44,54 +47,112 @@ function formatDateShort(dateStr) {
   }
 }
 function countDays(start, end) {
-  if (!start || !end) return 3
+  if (!start || !end) return 1
   try {
     return Math.max(1, differenceInCalendarDays(parseISO(end), parseISO(start)) + 1)
   } catch {
-    return 3
+    return 1
   }
+}
+function formatAmountFr(val) {
+  return Number(val || 0).toLocaleString('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 export default function PaymentReceipt() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { currentUser } = useAuth()
 
   const [payment, setPayment] = useState(null)
+  const [ownerInfo, setOwnerInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     if (!id) return
+    let active = true
     setLoading(true)
     paymentApi
       .getPaymentById(id)
       .then(async (res) => {
+        if (!active) return
         const paymentData = res.data
+        let reservation = null
+        let equipment = null
+        let user = null
+
         if (paymentData?.reservationId) {
           try {
             const detRes = await reservationApi.getReservationDetails(
               paymentData.reservationId
             )
             const det = detRes.data
-            setPayment({
-              ...paymentData,
-              reservation: det?.reservation ?? det,
-              equipment: det?.equipment,
-              user: det?.user,
-            })
-            return
+            reservation = det?.reservation ?? det
+            equipment = det?.equipment ?? null
+            user = det?.user ?? null
           } catch {
             // keep paymentData
           }
         }
-        setPayment(paymentData)
+
+        const eqId = reservation?.equipmentId ?? equipment?.id
+        if (eqId) {
+          try {
+            const eqRes = await equipmentApi.getEquipmentById(eqId)
+            if (eqRes?.data) equipment = eqRes.data
+          } catch {
+            // fallback to embedded equipment
+          }
+        }
+
+        const uid = paymentData?.userId ?? reservation?.userId ?? user?.id
+        if (uid && (!user?.email || !user?.firstName)) {
+          try {
+            const uRes = await getUserById(uid)
+            if (uRes?.data) user = uRes.data
+          } catch {
+            // fallback below
+          }
+        }
+
+        const ownerId = equipment?.ownerId
+        if (ownerId) {
+          try {
+            const agRes = await getPublicAgencies([ownerId])
+            const agList = Array.isArray(agRes.data) ? agRes.data : []
+            if (active && agList[0]) {
+              setOwnerInfo(agList[0])
+            }
+          } catch {
+            // ignore
+          }
+        }
+
+        if (active) {
+          setPayment({
+            ...paymentData,
+            reservation,
+            equipment,
+            user,
+          })
+        }
       })
-      .catch(() =>
-        setError(
-          'Could not load payment details. Make sure the backend is running.'
-        )
-      )
-      .finally(() => setLoading(false))
+      .catch(() => {
+        if (active) {
+          setError(
+            'Could not load payment details. Make sure the backend is running.'
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [id])
 
   /* ── Loading Skeleton ── */
@@ -132,49 +193,41 @@ export default function PaymentReceipt() {
     )
   }
 
-  /* ── Values resolution (with faithful fallbacks to match the reference design) ── */
+  /* ── Values resolution from real DB records ── */
+  const eq = payment?.equipment || payment?.reservation?.equipment || {}
+  const clientUser = payment?.user || currentUser || {}
   const startDate = payment?.reservation?.startDate
   const endDate = payment?.reservation?.endDate
   const days = countDays(startDate, endDate)
-  const daysText = `${days} jours`
+  const daysText = `${days} ${days > 1 ? 'jours' : 'jour'}`
 
   const periodText =
     startDate && endDate
       ? `Du ${formatDateShort(startDate)} au ${formatDateShort(endDate)}`
-      : 'Du 28/11/2026 au 30/11/2026'
+      : '—'
 
   const equipmentName =
-    payment?.equipment?.name ||
-    payment?.reservation?.equipment?.name ||
+    eq?.name ||
     payment?.equipmentName ||
-    'Tracteur Agricole – John Deere 5050D'
+    `Équipement #${payment?.reservation?.equipmentId ?? ''}`
 
-  const equipmentCategory =
-    payment?.equipment?.category ||
-    payment?.reservation?.equipment?.category ||
-    'Tracteur'
-
-  const equipmentLocation =
-    payment?.equipment?.location ||
-    payment?.reservation?.equipment?.location ||
-    'Ferme El Baraka, Inezgane'
+  const equipmentCategory = eq?.category || '—'
+  const equipmentLocation = eq?.location || '—'
 
   const equipmentImageUrl =
-    payment?.equipment?.imageUrl ||
-    payment?.reservation?.equipment?.imageUrl ||
-    getEquipmentImage(
-      payment?.equipment || payment?.reservation?.equipment || { category: 'TRACTOR' }
-    )
+    eq?.imageUrl || getEquipmentImage(eq)
 
   const transactionId =
-    payment?.transactionId ||
-    `TXN-${new Date().getFullYear()}1128-154732`
+    payment?.transactionId || `TXN-${String(payment?.id || '').padStart(8, '0')}`
 
   const receiptNum = `AGR-${transactionId.replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase()}`
 
-  const paymentDate = payment?.paymentDate
-    ? formatDate(payment.paymentDate)
-    : '28/11/2026 à 15:30'
+  const rawPaymentDate =
+    payment?.createdAt ||
+    payment?.paymentDate ||
+    payment?.reservation?.createdAt ||
+    new Date().toISOString()
+  const paymentDate = formatDate(rawPaymentDate)
 
   const methodMap = {
     CARD: 'Carte Bancaire',
@@ -185,26 +238,51 @@ export default function PaymentReceipt() {
     methodMap[payment?.paymentMethod] || payment?.paymentMethod || 'Carte Bancaire'
 
   const customerName =
-    payment?.user
-      ? `${payment.user.firstName ?? ''} ${payment.user.lastName ?? ''}`.trim() || 'not found'
-      : 'Hamza Tahiri'
-  const customerPhone = payment?.user?.phone || 'not found'
-  const customerEmail = payment?.user?.email || 'not found'
-  const customerAddress = 'not found'
+    `${clientUser?.firstName ?? ''} ${clientUser?.lastName ?? ''}`.trim() ||
+    clientUser?.username ||
+    `Client #${payment?.userId ?? ''}`
+  const customerPhone = clientUser?.phone || '—'
+  const customerEmail = clientUser?.email || '—'
+  const customerAddress = clientUser?.address || '—'
 
-  const ownerName = 'not found'
-  const ownerPhone = 'not found'
-  const ownerEmail = 'not found'
+  const ownerName =
+    ownerInfo?.companyName ||
+    ownerInfo?.ownerName ||
+    (eq?.ownerId ? `Agence #${eq.ownerId}` : '—')
+  const ownerPhone = ownerInfo?.businessPhone || '—'
+  const ownerEmail = ownerInfo?.businessEmail || '—'
+  const ownerAddress =
+    [ownerInfo?.address, ownerInfo?.city].filter(Boolean).join(', ') || '—'
 
   const currency = 'DH'
-  const amountTotal = payment?.amount ? Number(payment.amount) : 1250
-  const rentalPrice = (amountTotal * 0.8).toFixed(2).replace('.', ',')
-  const serviceFee = (amountTotal * 0.04).toFixed(2).replace('.', ',')
-  const deposit = (amountTotal * 0.16).toFixed(2).replace('.', ',')
-  const totalFormatted = amountTotal.toLocaleString('fr-FR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
+  const pricePerDay = Number(eq?.pricePerDay ?? 0)
+  const notesStr = String(payment?.reservation?.notes || '').toLowerCase()
+  const hasOperator = Boolean(
+    payment?.reservation?.withOperator || notesStr.includes('operator')
+  )
+  const hasDelivery = Boolean(
+    payment?.reservation?.withDelivery || notesStr.includes('delivery')
+  )
+  const equipmentCost = pricePerDay > 0 ? Number((pricePerDay * days).toFixed(2)) : Number(payment?.amount || 0)
+  const operatorCost = hasOperator && pricePerDay > 0 ? 180 * days : 0
+  const deliveryCost = hasDelivery && pricePerDay > 0 ? 95 : 0
+  const subtotal = Number((equipmentCost + operatorCost + deliveryCost).toFixed(2))
+  const serviceFeeAmount = pricePerDay > 0 ? Math.round(subtotal * 0.05) : 0
+  const amountTotal =
+    pricePerDay > 0
+      ? Number((subtotal + serviceFeeAmount).toFixed(2))
+      : Number(payment?.amount || 0)
+
+  const rentalPrice = formatAmountFr(equipmentCost)
+  const serviceFee = formatAmountFr(serviceFeeAmount)
+  const totalFormatted = formatAmountFr(amountTotal)
+
+  const statusMeta =
+    payment?.status === 'FAILED'
+      ? { badge: 'Échoué', banner: 'Paiement Échoué', tx: 'Échec' }
+      : payment?.status === 'PENDING'
+        ? { badge: 'En attente', banner: 'Paiement En Attente', tx: 'En attente' }
+        : { badge: 'Payé', banner: 'Paiement Confirmé', tx: 'Succès' }
 
   return (
     <Layout>
@@ -347,7 +425,7 @@ export default function PaymentReceipt() {
             </div>
             <div className="flex items-center gap-2 bg-white text-[#15803d] font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full shadow-xs">
               <CheckCircle2 size={16} className="text-[#15803d]" />
-              <span>Paiement Confirmé</span>
+              <span>{statusMeta.banner}</span>
             </div>
           </div>
 
@@ -365,7 +443,7 @@ export default function PaymentReceipt() {
               </span>
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#dcfce7] text-[#15803d]">
-              Statut : Payé
+              Statut : {statusMeta.badge}
             </span>
           </div>
 
@@ -419,6 +497,10 @@ export default function PaymentReceipt() {
                 <div className="flex justify-between gap-2">
                   <span className="text-gray-500 font-medium shrink-0">Email :</span>
                   <span className="font-semibold text-gray-900 text-right break-all">{ownerEmail}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-gray-500 font-medium shrink-0">Adresse :</span>
+                  <span className="font-semibold text-gray-900 text-right">{ownerAddress}</span>
                 </div>
               </div>
             </div>
@@ -491,16 +573,24 @@ export default function PaymentReceipt() {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     <tr>
-                      <td className="px-3.5 py-1.5 text-gray-700">Location de l'équipement ({daysText})</td>
+                      <td className="px-3.5 py-1.5 text-gray-700">Location de l&apos;équipement ({daysText})</td>
                       <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{rentalPrice}</td>
                     </tr>
+                    {operatorCost > 0 && (
+                      <tr>
+                        <td className="px-3.5 py-1.5 text-gray-700">Opérateur certifié ({daysText})</td>
+                        <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{formatAmountFr(operatorCost)}</td>
+                      </tr>
+                    )}
+                    {deliveryCost > 0 && (
+                      <tr>
+                        <td className="px-3.5 py-1.5 text-gray-700">Livraison à la ferme</td>
+                        <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{formatAmountFr(deliveryCost)}</td>
+                      </tr>
+                    )}
                     <tr>
-                      <td className="px-3.5 py-1.5 text-gray-700">Frais de service</td>
+                      <td className="px-3.5 py-1.5 text-gray-700">Frais de service (5%)</td>
                       <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{serviceFee}</td>
-                    </tr>
-                    <tr>
-                      <td className="px-3.5 py-1.5 text-gray-700">Caution (garantie)</td>
-                      <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{deposit}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -539,7 +629,7 @@ export default function PaymentReceipt() {
                 <div>
                   <p className="text-[10px] text-gray-400 font-medium">Statut de transaction</p>
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#dcfce7] text-[#15803d]">
-                    Succès
+                    {statusMeta.tx}
                   </span>
                 </div>
               </div>

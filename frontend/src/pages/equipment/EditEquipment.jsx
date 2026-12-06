@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Layout from '../../components/Layout'
 import { equipmentApi } from '../../api/equipmentApi'
+import { readAndCompressImage } from '../../utils/imageUpload'
 import { useAuth } from '../../context/AuthContext'
 import { normalizeRole } from '../../utils/roleRoutes'
 import {
@@ -12,6 +13,7 @@ import {
   DollarSign,
   MapPin,
   Image as ImageIcon,
+  Upload,
   Tag,
   Info,
   Sliders,
@@ -284,7 +286,7 @@ export default function EditEquipment({
     if (formData.pricePerDay === '' || formData.pricePerDay === null || isNaN(priceNum)) {
       errors.pricePerDay = 'Daily rental price is required'
     } else if (priceNum < 0.01) {
-      errors.pricePerDay = 'Price per day must be at least €0.01'
+      errors.pricePerDay = 'Price per day must be at least 0.01 DH'
     } else if (!/^\d{1,8}(\.\d{1,2})?$/.test(String(formData.pricePerDay).trim())) {
       errors.pricePerDay = 'Invalid price format (max 8 integer digits, up to 2 decimal places)'
     }
@@ -294,8 +296,7 @@ export default function EditEquipment({
       errors.location = 'Location must not exceed 150 characters'
     }
 
-    // @Size(max = 500)
-    if (formData.imageUrl && formData.imageUrl.length > 500) {
+    if (formData.imageUrl && !formData.imageUrl.startsWith('data:image/') && formData.imageUrl.length > 500) {
       errors.imageUrl = 'Image URL must not exceed 500 characters'
     }
 
@@ -661,11 +662,11 @@ export default function EditEquipment({
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
                     <DollarSign size={13} className="text-gray-400" />
-                    Price Per Day (€) <span className="text-red-500">*</span>
+                    Price Per Day (DH) <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-bold">
-                      €
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs font-bold">
+                      DH
                     </span>
                     <input
                       type="number"
@@ -675,7 +676,7 @@ export default function EditEquipment({
                       value={formData.pricePerDay}
                       onChange={handleChange}
                       placeholder="250.00"
-                      className={`w-full bg-[#F6F7F2] border rounded-xl pl-8 pr-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
+                      className={`w-full bg-[#F6F7F2] border rounded-xl pl-3.5 pr-11 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
                         fieldErrors.pricePerDay
                           ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
                           : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
@@ -940,31 +941,76 @@ export default function EditEquipment({
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Image URL
+                    Image URL or Upload Photo
                   </label>
-                  <input
-                    type="url"
-                    name="imageUrl"
-                    value={formData.imageUrl}
-                    onChange={handleChange}
-                    maxLength={500}
-                    placeholder="https://images.unsplash.com/... or https://your-cdn.com/tractor.jpg"
-                    className={`w-full bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
-                      fieldErrors.imageUrl
-                        ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
-                        : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
-                    }`}
-                    disabled={submitting || Boolean(successUpdated)}
-                  />
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="url"
+                      name="imageUrl"
+                      value={formData.imageUrl.startsWith('data:image/') ? '' : formData.imageUrl}
+                      onChange={handleChange}
+                      placeholder={
+                        formData.imageUrl.startsWith('data:image/')
+                          ? 'Uploaded photo attached (or paste an HTTPS URL to replace)'
+                          : 'https://images.unsplash.com/... or https://your-cdn.com/tractor.jpg'
+                      }
+                      className={`flex-1 bg-[#F6F7F2] border rounded-xl px-3.5 py-2.5 text-sm font-medium text-gray-900 placeholder-gray-400 outline-none transition-colors ${
+                        fieldErrors.imageUrl
+                          ? 'border-red-400 bg-red-50/30 dark:bg-red-950/30'
+                          : 'border-gray-200/90 focus:border-[#1B6B3A] focus:bg-white dark:focus:bg-[#131D17]'
+                      }`}
+                      disabled={submitting || Boolean(successUpdated)}
+                    />
+                    <label
+                      className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold border border-[#1B6B3A]/30 bg-[#EDF7F0] text-[#1B6B3A] hover:bg-[#dff1e4] transition-colors shrink-0 cursor-pointer ${
+                        submitting || Boolean(successUpdated) ? 'opacity-50 pointer-events-none' : ''
+                      }`}
+                    >
+                      <Upload size={14} />
+                      Upload photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!file) return
+                          try {
+                            const dataUrl = await readAndCompressImage(file)
+                            setFormData((prev) => ({ ...prev, imageUrl: dataUrl }))
+                            setImagePreviewStatus('loaded')
+                            setFieldErrors((prev) => {
+                              const copy = { ...prev }
+                              delete copy.imageUrl
+                              return copy
+                            })
+                          } catch {
+                            setServerError('Unable to process the selected image.')
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                   <div className="flex items-center justify-between mt-1 text-[11px]">
                     {fieldErrors.imageUrl ? (
                       <span className="text-red-600 font-medium">{fieldErrors.imageUrl}</span>
                     ) : (
                       <span className="text-gray-400">
-                        Direct HTTPS image link. Leave empty to automatically use the category default.
+                        Upload a photo from your device or paste a direct HTTPS link.
                       </span>
                     )}
-                    <span className="text-gray-400">{formData.imageUrl.length}/500</span>
+                    {formData.imageUrl.startsWith('data:image/') ? (
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, imageUrl: '' }))}
+                        className="text-red-600 hover:underline font-medium cursor-pointer"
+                      >
+                        Remove photo
+                      </button>
+                    ) : (
+                      <span className="text-gray-400">{formData.imageUrl.length}/500</span>
+                    )}
                   </div>
                 </div>
 

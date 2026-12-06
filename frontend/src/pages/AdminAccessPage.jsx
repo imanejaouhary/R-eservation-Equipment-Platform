@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ShieldCheck, KeyRound, AlertCircle, Eye, EyeOff, ArrowRight, Tractor, Lock } from 'lucide-react';
+import { ShieldCheck, KeyRound, AlertCircle, Eye, EyeOff, ArrowRight, Lock } from 'lucide-react';
 import { verifyAdminAccessCode } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes';
@@ -101,13 +101,20 @@ export default function AdminAccessPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-8">
-      <header className="w-full max-w-5xl flex justify-between items-center py-4 mb-4">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 bg-[#1B6A2E] rounded-xl flex items-center justify-center">
-            <Tractor className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-display text-[#1B6A2E] font-extrabold text-lg">AgriLoc</span>
+    <div className="min-h-screen bg-[#F7F5EF] flex flex-col px-4 sm:px-6 lg:px-8">
+      <header className="w-full max-w-7xl mx-auto flex justify-between items-center py-4">
+        <Link to="/" className="flex items-center shrink-0 group">
+          <img
+            src="/agriloc-logo.png"
+            alt="AgriLoc"
+            style={{
+              height: 'auto',
+              maxHeight: '40px',
+              maxWidth: '150px',
+              objectFit: 'contain',
+            }}
+            className="transition-opacity group-hover:opacity-85"
+          />
         </Link>
 
         {isAuthenticated ? (
@@ -124,20 +131,23 @@ export default function AdminAccessPage() {
         )}
       </header>
 
-      <div className="w-full max-w-md bg-white rounded-2xl border border-gray-200/90 shadow-sm p-6 sm:p-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-11 h-11 rounded-xl bg-[#EDF7F0] text-[#1B6A2E] flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#1B6A2E]">
-              Zone sécurisée
-            </span>
-            <h1 className="font-display text-2xl font-extrabold text-gray-900">
-              Accès Administrateur
-            </h1>
-          </div>
-        </div>
+      <main className="flex-1 flex items-center justify-center w-full py-8">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-gray-200/90 shadow-md overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#1B6A2E] via-[#24823A] to-[#1B6A2E]" />
+          <div className="p-6 sm:p-8">
+            <div className="flex items-center gap-3.5 mb-5">
+              <div className="w-12 h-12 rounded-xl bg-[#EDF7F0] border border-[#1B6A2E]/15 text-[#1B6A2E] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#1B6A2E]">
+                  Zone sécurisée
+                </span>
+                <h1 className="font-display text-2xl font-extrabold text-gray-900">
+                  Accès Administrateur
+                </h1>
+              </div>
+            </div>
 
         <p className="text-sm text-gray-600 mb-5">
           Saisissez le code secret d&apos;accès administrateur pour accéder à la page de connexion réservée aux administrateurs AgriLoc.
@@ -209,7 +219,9 @@ export default function AdminAccessPage() {
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
         </form>
-      </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

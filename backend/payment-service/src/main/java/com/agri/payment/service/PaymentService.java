@@ -62,6 +62,20 @@ public class PaymentService {
                 .collect(Collectors.toList());
     }
 
+    public List<PaymentResponseDTO> getPaymentsByUserId(Long userId) {
+        return paymentRepository.findByUserIdOrderByPaymentDateDesc(userId)
+                .stream()
+                .map(this::toResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    public List<PaymentResponseDTO> getAllPayments() {
+        return paymentRepository.findAllByOrderByPaymentDateDesc()
+                .stream()
+                .map(this::toResponseDTO)
+                .collect(Collectors.toList());
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     private PaymentStatus simulatePaymentProcessing() {
@@ -82,9 +96,12 @@ public class PaymentService {
         return PaymentResponseDTO.builder()
                 .id(payment.getId())
                 .reservationId(payment.getReservationId())
+                .userId(payment.getUserId())
                 .amount(payment.getAmount())
+                .paymentMethod(payment.getPaymentMethod())
                 .status(payment.getStatus().name())
                 .transactionId(payment.getTransactionId())
+                .paymentDate(payment.getPaymentDate())
                 .build();
     }
 }

@@ -17,6 +17,20 @@ export const paymentApi = {
     axiosClient.get(`/payments/${id}`),
 
   /**
+   * List all payments (admin dashboard)
+   * GET /api/payments
+   */
+  getAllPayments: () =>
+    axiosClient.get('/payments'),
+
+  /**
+   * Get all payments for a user
+   * GET /api/payments/user/{userId}
+   */
+  getPaymentsByUser: (userId) =>
+    axiosClient.get(`/payments/user/${userId}`),
+
+  /**
    * Get all payments for a reservation
    * GET /api/payments/reservation/{reservationId}
    */

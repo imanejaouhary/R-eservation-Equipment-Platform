@@ -38,6 +38,12 @@ public class User {
     @Column(name = "last_name", nullable = false)
     private String lastName;
 
+    @Column(length = 40)
+    private String phone;
+
+    @Column(length = 300)
+    private String address;
+
     @NotNull(message = "Role is required")
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

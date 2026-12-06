@@ -120,7 +120,7 @@ export default function EquipmentDetail() {
 
                 <div className="sm:text-right shrink-0">
                   <div className="font-display text-2xl font-extrabold text-[#1B6B3A] dark:text-emerald-400">
-                    €{equipment?.pricePerDay?.toLocaleString()}
+                    {equipment?.pricePerDay?.toLocaleString()} DH
                   </div>
                   <div className="text-[11px] text-gray-400">per day</div>
                 </div>

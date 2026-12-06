@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { equipmentApi } from '../api/equipmentApi'
+import { getPublicAgencies } from '../api/userApi'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
 import { isEquipmentApproved, isEquipmentBooked } from '../utils/equipmentApprovals'
@@ -47,12 +48,15 @@ const CATEGORIES = [
   { id: 'TRAILER', label: 'Trailers', count: 17 },
 ]
 
-function enrichEquipment(eq, idx) {
+function enrichEquipment(eq, idx, agencyMap = {}) {
   const fallback = SHOWCASE_EQUIPMENTS[idx % SHOWCASE_EQUIPMENTS.length]
   const booked = isEquipmentBooked(eq.id)
+  const agency = eq.ownerId ? agencyMap[String(eq.ownerId)] : null
   return {
     ...fallback,
     ...eq,
+    ownerName: agency?.companyName || agency?.ownerName || eq.ownerName || `Agency #${eq.ownerId || 1}`,
+    ownerLogo: agency?.logoUrl || eq.ownerLogo || null,
     isAvailable: booked ? false : eq.isAvailable,
     imageUrl: eq.imageUrl || getEquipmentImage(eq),
     specs:
@@ -154,7 +158,7 @@ function MachineCard({
             </div>
             <div className="text-right shrink-0">
               <div className="font-display font-bold text-gray-900 dark:text-white text-base leading-none">
-                €{eq.pricePerDay?.toLocaleString()}
+                {eq.pricePerDay?.toLocaleString()} DH
               </div>
               <div className="text-[11px] text-gray-400 mt-0.5">/ day</div>
             </div>
@@ -173,14 +177,27 @@ function MachineCard({
 
         {/* Footer */}
         <div className="flex items-center justify-between gap-2 pt-3.5 mt-3.5 border-t border-gray-100 dark:border-white/10">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate">
-              {eq.ownerName || `Owner #${eq.ownerId || 1}`}
-            </div>
-            <div className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
-              <Star size={10} className="text-amber-400 fill-amber-400" />
-              <span className="font-medium text-gray-700 dark:text-gray-300">{eq.rating ?? '4.8'}</span>
-              <span>· {eq.rentalsCount ?? 24} rentals</span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            {eq.ownerLogo ? (
+              <img
+                src={eq.ownerLogo}
+                alt={eq.ownerName || 'Agency'}
+                className="w-7 h-7 rounded-full object-cover border border-gray-200 dark:border-white/15 shrink-0"
+              />
+            ) : (
+              <div className="w-7 h-7 rounded-full bg-[#EDF7F0] text-[#1B6B3A] font-bold text-[11px] flex items-center justify-center shrink-0">
+                {(eq.ownerName || 'A').slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate">
+                {eq.ownerName || `Agency #${eq.ownerId || 1}`}
+              </div>
+              <div className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                <Star size={10} className="text-amber-400 fill-amber-400" />
+                <span className="font-medium text-gray-700 dark:text-gray-300">{eq.rating ?? '4.8'}</span>
+                <span>· {eq.rentalsCount ?? 24} rentals</span>
+              </div>
             </div>
           </div>
 
@@ -292,11 +309,23 @@ export default function Home() {
 
     equipmentApi
       .getEquipments(params)
-      .then((res) => {
+      .then(async (res) => {
         if (currentRequestId !== searchRequestIdRef.current) return
         const raw = Array.isArray(res.data) ? res.data : res.data?.content ?? []
         if (raw.length > 0) {
-          const enriched = raw.map(enrichEquipment)
+          const ownerIds = [...new Set(raw.map((item) => item.ownerId).filter(Boolean))]
+          let agencyMap = {}
+          if (ownerIds.length > 0) {
+            try {
+              const agRes = await getPublicAgencies(ownerIds)
+              const agList = Array.isArray(agRes.data) ? agRes.data : []
+              agencyMap = Object.fromEntries(agList.map((a) => [String(a.userId), a]))
+            } catch {
+              // fallback if user-service is unavailable
+            }
+          }
+          if (currentRequestId !== searchRequestIdRef.current) return
+          const enriched = raw.map((item, idx) => enrichEquipment(item, idx, agencyMap))
           setEquipments(enriched)
           setSelectedEquipment(enriched[0])
           setUsingDemoData(false)

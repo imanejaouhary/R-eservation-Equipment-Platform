@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Layout from '../../components/Layout'
 import OwnerBookingsSection from '../../components/OwnerBookingsSection'
+import AgencyPaymentsSection from '../../components/AgencyPaymentsSection'
 import { equipmentApi } from '../../api/equipmentApi'
 import { getEquipmentApproval } from '../../utils/equipmentApprovals'
 import { useAuth } from '../../context/AuthContext'
@@ -481,11 +482,24 @@ export default function MyEquipments({ ownerId = null }) {
             >
               Incoming Bookings
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('payments')}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                activeTab === 'payments'
+                  ? 'bg-[#1B6B3A] text-white shadow-xs'
+                  : 'bg-white border border-gray-200 text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Payments
+            </button>
           </div>
         )}
 
         {activeTab === 'bookings' && isOwnerValid ? (
           <OwnerBookingsSection ownerId={ownerId} />
+        ) : activeTab === 'payments' && isOwnerValid ? (
+          <AgencyPaymentsSection ownerId={ownerId} />
         ) : (
           <>
 
@@ -849,7 +863,7 @@ export default function MyEquipments({ ownerId = null }) {
                               </h3>
                               <div className="text-right shrink-0">
                                 <span className="font-display font-extrabold text-[#1B6B3A] dark:text-emerald-400 text-base leading-none block">
-                                  €{eq.pricePerDay != null ? eq.pricePerDay.toLocaleString() : '—'}
+                                  {eq.pricePerDay != null ? `${eq.pricePerDay.toLocaleString()} DH` : '—'}
                                 </span>
                                 <span className="text-[11px] text-gray-400 mt-0.5 block">
                                   per day

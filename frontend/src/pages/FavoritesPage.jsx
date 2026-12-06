@@ -98,7 +98,7 @@ export default function FavoritesPage() {
                       </div>
                       <div className="text-right shrink-0">
                         <div className="font-display font-bold text-gray-900 dark:text-white text-sm">
-                          €{eq.pricePerDay?.toLocaleString()}
+                          {eq.pricePerDay?.toLocaleString()} DH
                         </div>
                         <div className="text-[11px] text-gray-400">/ day</div>
                       </div>

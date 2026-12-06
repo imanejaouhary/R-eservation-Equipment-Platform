@@ -74,6 +74,82 @@ export function getStoredReclamations() {
   return INITIAL_RECLAMATIONS;
 }
 
+export function addStoredReclamation(entry) {
+  const existing = getStoredReclamations();
+  const nextNum = 1043 + existing.length;
+  const newItem = {
+    id: `REC-${nextNum}`,
+    reporterId: entry.reporterId ?? null,
+    reporterName: entry.reporterName || 'Utilisateur',
+    reporterEmail: entry.reporterEmail || '—',
+    reporterRole: entry.reporterRole || 'USER',
+    targetName: entry.targetName || 'Plateforme / Support',
+    category: entry.category || 'Booking issue',
+    subject: entry.subject || '',
+    message: entry.message || '',
+    status: 'OPEN',
+    adminNote: '',
+    createdAt: new Date().toISOString(),
+  };
+  const next = [newItem, ...existing];
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+  return { newItem, next };
+}
+
+function isUsersReclamation(rec, user) {
+  if (!user) return false;
+  if (user.id != null && rec.reporterId != null && String(rec.reporterId) === String(user.id)) {
+    return true;
+  }
+  if (user.email && rec.reporterEmail && rec.reporterEmail === user.email) {
+    return true;
+  }
+  return false;
+}
+
+function getReplySignature(rec) {
+  return `${rec.status || ''}|${rec.adminNote || ''}|${rec.updatedAt || ''}`;
+}
+
+function hasAdminResponse(rec) {
+  return Boolean((rec.adminNote && rec.adminNote.trim() !== '') || (rec.status && rec.status !== 'OPEN'));
+}
+
+export function getUnreadReclamationCount(user) {
+  if (!user) return 0;
+  try {
+    const seenRaw = localStorage.getItem(`agriloc-reclamations-seen-${user.id || 'guest'}`);
+    const seenMap = seenRaw ? JSON.parse(seenRaw) : {};
+    return getStoredReclamations().filter(
+      (r) => isUsersReclamation(r, user) && hasAdminResponse(r) && seenMap[r.id] !== getReplySignature(r)
+    ).length;
+  } catch {
+    return 0;
+  }
+}
+
+export function markReclamationRepliesSeen(user) {
+  if (!user) return;
+  try {
+    const key = `agriloc-reclamations-seen-${user.id || 'guest'}`;
+    const seenRaw = localStorage.getItem(key);
+    const seenMap = seenRaw ? JSON.parse(seenRaw) : {};
+    getStoredReclamations().forEach((r) => {
+      if (isUsersReclamation(r, user) && hasAdminResponse(r)) {
+        seenMap[r.id] = getReplySignature(r);
+      }
+    });
+    localStorage.setItem(key, JSON.stringify(seenMap));
+    window.dispatchEvent(new Event('agriloc-reclamations-updated'));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const STATUS_META = {
   OPEN: {
     label: 'Open',
@@ -148,20 +224,24 @@ export default function AdminReclamationsPage() {
   const handleSaveResolution = (e) => {
     e.preventDefault();
     if (!selected) return;
+    const now = new Date().toISOString();
     const next = reclamations.map((r) =>
       r.id === selected.id
-        ? { ...r, status: statusInput, adminNote: noteInput.trim() }
+        ? { ...r, status: statusInput, adminNote: noteInput.trim(), updatedAt: now }
         : r
     );
     persist(next);
+    window.dispatchEvent(new Event('agriloc-reclamations-updated'));
     setSelected(null);
   };
 
   const quickSetStatus = (id, nextStatus) => {
+    const now = new Date().toISOString();
     const next = reclamations.map((r) =>
-      r.id === id ? { ...r, status: nextStatus } : r
+      r.id === id ? { ...r, status: nextStatus, updatedAt: now } : r
     );
     persist(next);
+    window.dispatchEvent(new Event('agriloc-reclamations-updated'));
   };
 
   return (

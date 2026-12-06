@@ -222,6 +222,16 @@ public class UserService {
             existingUser.setLastName(userDTO.getLastName());
         }
 
+        if (userDTO.getPhone() != null) {
+            String trimmedPhone = userDTO.getPhone().trim();
+            existingUser.setPhone(trimmedPhone.isEmpty() ? null : trimmedPhone);
+        }
+
+        if (userDTO.getAddress() != null) {
+            String trimmedAddress = userDTO.getAddress().trim();
+            existingUser.setAddress(trimmedAddress.isEmpty() ? null : trimmedAddress);
+        }
+
         if (userDTO.getPassword() != null
                 && !userDTO.getPassword().isBlank()) {
             existingUser.setPassword(
@@ -300,6 +310,8 @@ public class UserService {
                 .email(user.getEmail())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
+                .phone(user.getPhone())
+                .address(user.getAddress())
                 .role(user.getRole())
                 .emailVerified(user.isEmailVerified())
                 .agencyVerificationStatus(agencyStatus)

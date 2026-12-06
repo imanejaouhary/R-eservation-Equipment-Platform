@@ -15,6 +15,7 @@ import {
 import Layout from '../components/Layout';
 import DashboardSlot from '../components/DashboardSlot';
 import { getAllUsers, verifyAdminSession } from '../api/userApi';
+import { paymentApi } from '../api/paymentApi';
 import { getStoredReclamations } from './AdminReclamationsPage';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes';
@@ -23,6 +24,7 @@ export default function AdminDashboardPage() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
+  const [payments, setPayments] = useState([]);
   const [reclamations, setReclamations] = useState(getStoredReclamations);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,13 +35,20 @@ export default function AdminDashboardPage() {
     setReclamations(getStoredReclamations());
     try {
       await verifyAdminSession();
-      const usersRes = await getAllUsers();
+      const [usersRes, paymentsRes] = await Promise.all([
+        getAllUsers(),
+        paymentApi.getAllPayments().catch(() => ({ data: [] })),
+      ]);
       const list = Array.isArray(usersRes?.data)
         ? usersRes.data
         : Array.isArray(usersRes)
           ? usersRes
           : [];
       setUsers(list);
+      const paymentList = Array.isArray(paymentsRes?.data)
+        ? paymentsRes.data
+        : paymentsRes?.data?.content ?? [];
+      setPayments(paymentList);
     } catch (err) {
       const status = err?.response?.status;
       if (status === 401) {
@@ -115,6 +124,13 @@ export default function AdminDashboardPage() {
             >
               <MessageSquareWarning className="w-3.5 h-3.5" />
               Reclamations
+            </Link>
+            <Link
+              to="/admin/payments"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gray-200 dark:border-white/15 bg-white dark:bg-[#141A15] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Payments
             </Link>
             <button
               type="button"
@@ -328,12 +344,112 @@ export default function AdminDashboardPage() {
             moduleTag="Payments module"
             icon={CreditCard}
             className="lg:col-span-2"
+            action={
+              <Link
+                to="/admin/payments"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B6A2E] dark:text-emerald-400 hover:underline"
+              >
+                View all <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            }
           >
-            <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4">
-              <p className="text-xs text-gray-600 dark:text-gray-300">
-                Reserved integration zone for admin financial KPIs, payment logs, and service fee summaries.
-              </p>
-            </div>
+            {(() => {
+              const successPayments = payments.filter((p) => p.status === 'SUCCESS');
+              const failedCount = payments.filter((p) => p.status === 'FAILED').length;
+              const pendingCount = payments.filter((p) => p.status === 'PENDING').length;
+              const totalVolume = successPayments.reduce(
+                (sum, p) => sum + Number(p.amount || 0),
+                0
+              );
+              const totalCommissions = Number((totalVolume * 0.05).toFixed(2));
+
+              return (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.03] p-3.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        Total volume (GMV)
+                      </p>
+                      <p className="font-display text-xl font-bold text-gray-900 dark:text-white mt-1">
+                        {totalVolume.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/20 bg-[#EDF7F0] dark:bg-emerald-500/10 p-3.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1B6A2E] dark:text-emerald-400">
+                        Commissions (5%)
+                      </p>
+                      <p className="font-display text-xl font-bold text-[#1B6A2E] dark:text-emerald-300 mt-1">
+                        {totalCommissions.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.03] p-3.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        Successful txns
+                      </p>
+                      <p className="font-display text-xl font-bold text-gray-900 dark:text-white mt-1">
+                        {successPayments.length}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.03] p-3.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        Failed / Pending
+                      </p>
+                      <p className="font-display text-xl font-bold text-gray-900 dark:text-white mt-1">
+                        {failedCount} / {pendingCount}
+                      </p>
+                    </div>
+                  </div>
+
+                  {payments.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] p-4 text-center">
+                      <p className="text-xs text-gray-600 dark:text-gray-300">
+                        No payment transactions recorded yet.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-gray-100 dark:divide-white/10 rounded-lg border border-gray-200 dark:border-white/10">
+                      {payments.slice(0, 6).map((p) => {
+                        const commission = Number((Number(p.amount || 0) * 0.05).toFixed(2));
+                        return (
+                          <div key={p.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                                {p.transactionId || `Payment #${p.id}`} · Reservation #{p.reservationId}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                User #{p.userId || '—'} · {p.paymentMethod || 'CARD'} ·{' '}
+                                {p.paymentDate ? String(p.paymentDate).slice(0, 16).replace('T', ' ') : '—'}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                  p.status === 'SUCCESS'
+                                    ? 'bg-emerald-500/10 text-[#1B6A2E] dark:text-emerald-400'
+                                    : p.status === 'FAILED'
+                                      ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                }`}
+                              >
+                                {p.status}
+                              </span>
+                              <div className="text-right">
+                                <p className="text-sm font-bold text-gray-900 dark:text-white">
+                                  {Number(p.amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH
+                                </p>
+                                <p className="text-[11px] text-[#1B6A2E] dark:text-emerald-400">
+                                  Fee: {commission.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} DH
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </DashboardSlot>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { reservationApi } from '../api/reservationApi'
 import { paymentApi } from '../api/paymentApi'
 import { equipmentApi } from '../api/equipmentApi'
+import { useAuth } from '../context/AuthContext'
 import Layout from '../components/Layout'
 import { getEquipmentImage } from '../data/equipmentAssets'
 import {
@@ -19,9 +20,6 @@ import {
   Building2,
 } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
-
-// Same user ID convention used in the existing MyReservations page
-const CURRENT_USER_ID = 1
 
 function formatDate(dateStr) {
   if (!dateStr) return '—'
@@ -74,17 +72,22 @@ function PaymentStatusBadge({ status }) {
  * This avoids inventing an endpoint that doesn't exist on the backend.
  */
 export default function MyPayments() {
+  const { currentUser } = useAuth()
   const navigate = useNavigate()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
+    if (!currentUser?.id) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
 
     Promise.all([
-      reservationApi.getReservationsByUser(CURRENT_USER_ID),
-      equipmentApi.getEquipments().catch(() => ({ data: [] })),
+      reservationApi.getReservationsByUser(currentUser.id),
+      equipmentApi.getEquipments({ size: 200 }).catch(() => ({ data: [] })),
     ])
       .then(async ([res, eqRes]) => {
         const reservations = Array.isArray(res.data)
@@ -112,7 +115,7 @@ export default function MyPayments() {
           })
         )
 
-        // Flatten into a list of payment rows
+        // Flatten into a list of payment rows (payments + completed/confirmed reservations)
         const rows = []
         enriched.forEach((result) => {
           if (result.status !== 'fulfilled') return
@@ -122,7 +125,6 @@ export default function MyPayments() {
               rows.push({ reservation, payment })
             })
           } else if (
-            reservation.status === 'PENDING' ||
             reservation.status === 'CONFIRMED' ||
             reservation.status === 'COMPLETED'
           ) {
@@ -138,7 +140,7 @@ export default function MyPayments() {
         )
       })
       .finally(() => setLoading(false))
-  }, [])
+  }, [currentUser?.id])
 
   return (
     <Layout>
@@ -275,7 +277,7 @@ export default function MyPayments() {
                           <div>
                             <div className="text-[11px] text-gray-400">Total</div>
                             <div className="font-display font-extrabold text-[#1B6B3A] text-sm">
-                              {amount != null ? `€${Number(amount).toLocaleString()}` : '—'}
+                              {amount != null ? `${Number(amount).toLocaleString()} DH` : '—'}
                             </div>
                           </div>
                         </div>

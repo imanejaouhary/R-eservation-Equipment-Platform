@@ -1,14 +1,16 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, Sun, Moon, LogOut } from 'lucide-react'
+import { Menu, X, Sun, Moon, LogOut, Flag } from 'lucide-react'
 import NotificationsBell from './NotificationsBell'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { getDashboardPathForRole, normalizeRole } from '../utils/roleRoutes'
+import { getUnreadReclamationCount } from '../pages/AdminReclamationsPage'
 
 export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState('')
+  const [unreadReclamations, setUnreadReclamations] = useState(0)
   const location = useLocation()
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
@@ -28,6 +30,19 @@ export default function Layout({ children }) {
     window.addEventListener('agriloc-avatar-updated', syncAvatar)
     return () => window.removeEventListener('agriloc-avatar-updated', syncAvatar)
   }, [currentUser?.id])
+
+  useEffect(() => {
+    const syncReclamations = () => {
+      setUnreadReclamations(getUnreadReclamationCount(currentUser))
+    }
+    syncReclamations()
+    window.addEventListener('agriloc-reclamations-updated', syncReclamations)
+    window.addEventListener('storage', syncReclamations)
+    return () => {
+      window.removeEventListener('agriloc-reclamations-updated', syncReclamations)
+      window.removeEventListener('storage', syncReclamations)
+    }
+  }, [currentUser, location.pathname])
   const role = isAuthenticated ? normalizeRole(currentUser.role) : null
   const isVerifiedAgencyOrAdmin =
     role === 'ADMIN' || (role === 'AGENCY' && currentUser?.agencyVerificationStatus === 'VERIFIED')
@@ -127,6 +142,31 @@ export default function Layout({ children }) {
             >
               {theme === 'dark' ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
             </button>
+
+            {(role === 'USER' || role === 'AGENCY') && (
+              <Link
+                to="/reclamations"
+                title={
+                  unreadReclamations > 0
+                    ? `${unreadReclamations} nouvelle(s) réponse(s) de l'admin`
+                    : 'Signaler un problème / Réclamation'
+                }
+                aria-label="Réclamations"
+                className={`relative p-2 rounded-full transition-colors ${
+                  isActive('/reclamations')
+                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                    : 'text-gray-500 hover:text-amber-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10'
+                }`}
+              >
+                <Flag size={18} />
+                {unreadReclamations > 0 && (
+                  <span
+                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-white dark:ring-[#0D1411]"
+                    aria-hidden="true"
+                  />
+                )}
+              </Link>
+            )}
 
             <NotificationsBell />
 
@@ -241,7 +281,7 @@ export default function Layout({ children }) {
       {/* ── FOOTER ── */}
       <footer className="bg-white border-t border-gray-200/80 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
-          <span>© 2025 AgriLoc · Machinery sharing for farmers</span>
+          <span>© 2026 AgriLoc · Machinery sharing for farmers</span>
           <div className="flex items-center gap-5">
             <a href="#" className="hover:text-[#1B6B3A] transition-colors">Help centre</a>
             <a href="#" className="hover:text-[#1B6B3A] transition-colors">Owner guarantee</a>

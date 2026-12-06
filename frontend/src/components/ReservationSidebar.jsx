@@ -306,7 +306,7 @@ export default function ReservationSidebar({
                 <div className="text-xs font-semibold text-gray-900">
                   With certified operator
                 </div>
-                <div className="text-[11px] text-gray-500">+€180 / day</div>
+                <div className="text-[11px] text-gray-500">+180 DH / day</div>
               </div>
             </div>
             <Toggle checked={withOperator} onChange={setWithOperator} />
@@ -367,7 +367,7 @@ export default function ReservationSidebar({
                       withDelivery ? 'text-[#1B6B3A] dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'
                     }`}
                   >
-                    +€95
+                    +95 DH
                   </span>
                 </div>
                 <div className="text-xs font-semibold text-gray-900 dark:text-white leading-tight">
@@ -390,27 +390,27 @@ export default function ReservationSidebar({
         <div className={`${compact ? 'py-2.5 space-y-1' : 'py-4 space-y-2'} text-xs`}>
           <div className="flex justify-between text-gray-600">
             <span>
-              €{pricePerDay} × {days} {days === 1 ? 'day' : 'days'}
+              {pricePerDay} DH × {days} {days === 1 ? 'day' : 'days'}
             </span>
-            <span className="font-medium text-gray-900">€{equipmentCost.toLocaleString()}</span>
+            <span className="font-medium text-gray-900">{equipmentCost.toLocaleString()} DH</span>
           </div>
           {withOperator && days > 0 && (
             <div className="flex justify-between text-gray-600">
               <span>
                 Operator · {days} {days === 1 ? 'day' : 'days'}
               </span>
-              <span className="font-medium text-gray-900">€{operatorCost.toLocaleString()}</span>
+              <span className="font-medium text-gray-900">{operatorCost.toLocaleString()} DH</span>
             </div>
           )}
           {withDelivery && days > 0 && (
             <div className="flex justify-between text-gray-600">
               <span>Farm delivery</span>
-              <span className="font-medium text-gray-900">€{deliveryCost}</span>
+              <span className="font-medium text-gray-900">{deliveryCost} DH</span>
             </div>
           )}
           <div className="flex justify-between text-gray-600">
             <span>Service fee (5%)</span>
-            <span className="font-medium text-gray-900">€{serviceFee}</span>
+            <span className="font-medium text-gray-900">{serviceFee} DH</span>
           </div>
           <div className="flex items-baseline justify-between pt-2.5 border-t border-gray-100">
             <div>
@@ -418,7 +418,7 @@ export default function ReservationSidebar({
               <div className="text-[10px] text-gray-400">VAT included</div>
             </div>
             <div className="font-display font-extrabold text-xl text-gray-900">
-              €{total.toLocaleString()}
+              {total.toLocaleString()} DH
             </div>
           </div>
         </div>

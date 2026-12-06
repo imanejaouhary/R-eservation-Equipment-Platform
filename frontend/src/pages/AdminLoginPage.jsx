@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, Lock, AlertCircle, Eye, EyeOff, Tractor, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, AlertCircle, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { adminLogin } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 import { normalizeRole } from '../utils/roleRoutes';
@@ -112,13 +112,20 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-8">
-      <header className="w-full max-w-5xl flex justify-between items-center py-4 mb-4">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 bg-[#1B6A2E] rounded-xl flex items-center justify-center">
-            <Tractor className="w-5 h-5 text-white" />
-          </div>
-          <span className="font-display text-[#1B6A2E] font-extrabold text-lg">AgriLoc</span>
+    <div className="min-h-screen bg-[#F7F5EF] flex flex-col px-4 sm:px-6 lg:px-8">
+      <header className="w-full max-w-7xl mx-auto flex justify-between items-center py-4">
+        <Link to="/" className="flex items-center shrink-0 group">
+          <img
+            src="/agriloc-logo.png"
+            alt="AgriLoc"
+            style={{
+              height: 'auto',
+              maxHeight: '40px',
+              maxWidth: '150px',
+              objectFit: 'contain',
+            }}
+            className="transition-opacity group-hover:opacity-85"
+          />
         </Link>
         <button
           type="button"
@@ -129,21 +136,24 @@ export default function AdminLoginPage() {
         </button>
       </header>
 
-      <div className="w-full max-w-md bg-white rounded-2xl border border-gray-200/90 shadow-sm p-6 sm:p-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-11 h-11 rounded-xl bg-[#1B6A2E] text-white flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#1B6A2E]">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Code secret vérifié
-            </span>
-            <h1 className="font-display text-2xl font-extrabold text-gray-900">
-              Connexion Administrateur
-            </h1>
-          </div>
-        </div>
+      <main className="flex-1 flex items-center justify-center w-full py-8">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-gray-200/90 shadow-md overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[#1B6A2E] via-[#24823A] to-[#1B6A2E]" />
+          <div className="p-6 sm:p-8">
+            <div className="flex items-center gap-3.5 mb-5">
+              <div className="w-12 h-12 rounded-xl bg-[#1B6A2E] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#1B6A2E]">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Code secret vérifié
+                </span>
+                <h1 className="font-display text-2xl font-extrabold text-gray-900">
+                  Connexion Administrateur
+                </h1>
+              </div>
+            </div>
 
         <p className="text-sm text-gray-600 mb-5">
           Connectez-vous avec un compte disposant du rôle <strong className="text-gray-900">ADMIN</strong>. Les comptes membres et agences sont automatiquement bloqués.
@@ -211,7 +221,9 @@ export default function AdminLoginPage() {
             {loading ? 'Authentification...' : 'Accéder à l’espace Admin'}
           </button>
         </form>
-      </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

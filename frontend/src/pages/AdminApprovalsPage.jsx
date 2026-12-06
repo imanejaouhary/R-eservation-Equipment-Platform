@@ -263,7 +263,7 @@ export default function AdminApprovalsPage() {
                           {eq.name}
                         </h3>
                         <span className="font-bold text-sm text-[#1B6B3A] dark:text-emerald-400 shrink-0">
-                          €{eq.pricePerDay}/d
+                          {eq.pricePerDay} DH/d
                         </span>
                       </div>
 

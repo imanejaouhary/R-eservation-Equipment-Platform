@@ -136,7 +136,7 @@ export default function OwnerBookingsSection({ ownerId }) {
                 {formatDate(b.startDate)} → {formatDate(b.endDate)}
               </span>
               <span className="font-semibold text-[#1B6B3A]">
-                {b.totalPrice != null ? `€${b.totalPrice}` : '—'}
+                {b.totalPrice != null ? `${b.totalPrice} DH` : '—'}
               </span>
               {b.notes && <span className="text-gray-400">· {b.notes}</span>}
             </div>
