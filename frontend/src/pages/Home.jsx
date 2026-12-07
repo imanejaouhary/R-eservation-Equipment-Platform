@@ -10,7 +10,6 @@ import HeroSection from '../components/HeroSection'
 import CustomSelect from '../components/CustomSelect'
 import EquipmentMap, { resolveEquipmentCoords } from '../components/EquipmentMap'
 import {
-  SHOWCASE_EQUIPMENTS,
   CATEGORY_LABELS,
   getEquipmentImage,
 } from '../data/equipmentAssets'
@@ -48,14 +47,16 @@ const CATEGORIES = [
   { id: 'TRAILER', label: 'Trailers', count: 17 },
 ]
 
-function enrichEquipment(eq, idx, agencyMap = {}) {
-  const fallback = SHOWCASE_EQUIPMENTS[idx % SHOWCASE_EQUIPMENTS.length]
+function enrichEquipment(eq, _idx, agencyMap = {}) {
   const booked = isEquipmentBooked(eq.id)
   const agency = eq.ownerId ? agencyMap[String(eq.ownerId)] : null
   return {
-    ...fallback,
     ...eq,
-    ownerName: agency?.companyName || agency?.ownerName || eq.ownerName || `Agency #${eq.ownerId || 1}`,
+    ownerName:
+      agency?.companyName ||
+      agency?.ownerName ||
+      eq.ownerName ||
+      (eq.ownerId ? `Agency #${eq.ownerId}` : 'Agricultural Agency'),
     ownerLogo: agency?.logoUrl || eq.ownerLogo || null,
     isAvailable: booked ? false : eq.isAvailable,
     imageUrl: eq.imageUrl || getEquipmentImage(eq),
@@ -257,8 +258,8 @@ function MachineCard({
 export default function Home() {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
-  const [equipments, setEquipments] = useState(SHOWCASE_EQUIPMENTS)
-  const [usingDemoData, setUsingDemoData] = useState(false)
+  const [equipments, setEquipments] = useState([])
+  const [fetchError, setFetchError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState('ALL')
   const [sortBy, setSortBy] = useState('nearest')
@@ -267,13 +268,13 @@ export default function Home() {
   const [availableOnly, setAvailableOnly] = useState(false)
   const [showMap, setShowMap] = useState(true)
   const [mapBounds, setMapBounds] = useState(null)
-  const [selectedEquipment, setSelectedEquipment] = useState(SHOWCASE_EQUIPMENTS[0])
+  const [selectedEquipment, setSelectedEquipment] = useState(null)
 
   // Role-based management state
   const canAddEquipment =
     currentUser?.role === 'AGENCY' || currentUser?.role === 'ADMIN'
   const canManageEquipment = (eq) => {
-    if (usingDemoData || !currentUser) return false
+    if (!currentUser) return false
     if (currentUser.role === 'ADMIN') return true
     if (currentUser.role === 'AGENCY') {
       return eq.ownerId === currentUser.id
@@ -297,9 +298,10 @@ export default function Home() {
   const [filterOperator, setFilterOperator] = useState(true)
   const [filterDelivery, setFilterDelivery] = useState(true)
 
-  const fetchEquipments = useCallback((loc = '', isInitial = false) => {
+  const fetchEquipments = useCallback((loc = '') => {
     const currentRequestId = ++searchRequestIdRef.current
     setLoading(true)
+    setFetchError(null)
 
     const params = {}
     const trimmedLoc = typeof loc === 'string' ? loc.trim() : ''
@@ -327,33 +329,20 @@ export default function Home() {
           if (currentRequestId !== searchRequestIdRef.current) return
           const enriched = raw.map((item, idx) => enrichEquipment(item, idx, agencyMap))
           setEquipments(enriched)
-          setSelectedEquipment(enriched[0])
-          setUsingDemoData(false)
-        } else {
-          // If a location was searched or backend has 0 records, do NOT display mock data
-          if (trimmedLoc || !isInitial) {
-            setEquipments([])
-            setSelectedEquipment(null)
-            setUsingDemoData(false)
-          } else {
-            // Only on initial cold start if database is totally empty, show preview
-            setEquipments(SHOWCASE_EQUIPMENTS)
-            setSelectedEquipment(SHOWCASE_EQUIPMENTS[0])
-            setUsingDemoData(true)
-          }
-        }
-      })
-      .catch(() => {
-        if (currentRequestId !== searchRequestIdRef.current) return
-        if (isInitial) {
-          setEquipments(SHOWCASE_EQUIPMENTS)
-          setSelectedEquipment(SHOWCASE_EQUIPMENTS[0])
-          setUsingDemoData(true)
+          setSelectedEquipment(enriched[0] || null)
         } else {
           setEquipments([])
           setSelectedEquipment(null)
-          setUsingDemoData(false)
         }
+      })
+      .catch((err) => {
+        if (currentRequestId !== searchRequestIdRef.current) return
+        setEquipments([])
+        setSelectedEquipment(null)
+        setFetchError(
+          err?.response?.data?.message ||
+            'Unable to load equipments right now. Please check your connection and try again.'
+        )
       })
       .finally(() => {
         if (currentRequestId === searchRequestIdRef.current) {
@@ -364,7 +353,7 @@ export default function Home() {
 
   useEffect(() => {
     // Initial load: fetch all equipment from the backend without location filter
-    fetchEquipments('', true)
+    fetchEquipments('')
   }, [fetchEquipments])
 
   const handleSearch = (params) => {
@@ -374,7 +363,7 @@ export default function Home() {
     if (params.startDate) setStartDate(parseISO(params.startDate))
     if (params.endDate) setEndDate(parseISO(params.endDate))
 
-    fetchEquipments(rawLoc, false)
+    fetchEquipments(rawLoc)
   }
 
   const handleToggleAvailability = async (eq) => {
@@ -530,13 +519,8 @@ export default function Home() {
                 <h2 className="font-display text-xl font-bold text-gray-900">
                   {filtered.length} machine{filtered.length !== 1 ? 's' : ''} available
                 </h2>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   {searchLocation ? `Location matching "${searchLocation}"` : 'All locations'} · {dateSubtitle}
-                  {usingDemoData && (
-                    <span className="ml-2 text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full text-[10px] font-medium">
-                      Preview catalog
-                    </span>
-                  )}
                 </p>
               </div>
 
@@ -649,28 +633,58 @@ export default function Home() {
 
             {/* Machine Cards Grid / List */}
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[1, 2, 3, 4].map((n) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[1, 2, 3].map((n) => (
                   <div
                     key={n}
-                    className="bg-white rounded-2xl border border-gray-200/80 h-80 animate-pulse"
+                    className="bg-white dark:bg-[#111A15] rounded-2xl border border-gray-200/80 dark:border-white/10 h-80 animate-pulse"
                   />
                 ))}
               </div>
-            ) : filtered.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center">
-                <p className="font-display font-bold text-gray-800 text-lg">
-                  No machines in this category
+            ) : fetchError ? (
+              <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-red-200 dark:border-red-900/50 p-10 text-center space-y-3">
+                <AlertCircle size={28} className="text-red-500 mx-auto" />
+                <p className="font-display font-bold text-gray-900 dark:text-white text-lg">
+                  Unable to load equipments
                 </p>
-                <p className="text-xs text-gray-500 mt-1 mb-4">
-                  Try switching back to All categories.
+                <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+                  {fetchError}
                 </p>
                 <button
                   type="button"
-                  onClick={() => setActiveCategory('ALL')}
-                  className="bg-[#1B6B3A] text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer"
+                  onClick={() => fetchEquipments(searchLocation)}
+                  className="bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer"
                 >
-                  Show all machines
+                  Retry
+                </button>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="bg-white dark:bg-[#111A15] rounded-2xl border border-gray-200/80 dark:border-white/10 p-12 text-center">
+                <p className="font-display font-bold text-gray-800 dark:text-white text-lg">
+                  {equipments.length === 0
+                    ? 'No machines available yet'
+                    : 'No machines in this category'}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-4">
+                  {equipments.length === 0
+                    ? 'No matching equipment was returned by the server.'
+                    : 'Try switching back to All categories or clearing filters.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (equipments.length === 0) {
+                      setSearchLocation('')
+                      fetchEquipments('')
+                    } else {
+                      setActiveCategory('ALL')
+                      setAvailableOnly(false)
+                      setMapBounds(null)
+                    }
+                  }}
+                  className="bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                >
+                  {equipments.length === 0 ? 'Refresh catalog' : 'Show all machines'}
                 </button>
               </div>
             ) : (

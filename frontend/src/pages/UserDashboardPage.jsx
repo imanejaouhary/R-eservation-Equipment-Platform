@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { reservationApi } from '../api/reservationApi';
 import { equipmentApi } from '../api/equipmentApi';
 import { paymentApi } from '../api/paymentApi';
-import { getEquipmentImage, SHOWCASE_EQUIPMENTS } from '../data/equipmentAssets';
+import { getEquipmentImage } from '../data/equipmentAssets';
 import { isEquipmentApproved, isEquipmentBooked } from '../utils/equipmentApprovals';
 
 const STATUS_BADGE = {
@@ -57,7 +57,7 @@ export default function UserDashboardPage() {
         const eqList = Array.isArray(eqData?.data)
           ? eqData.data
           : eqData?.data?.content ?? [];
-        const finalEqList = eqList.length > 0 ? eqList : SHOWCASE_EQUIPMENTS;
+        const finalEqList = eqList;
         setEquipments(finalEqList);
         setEquipmentMap(Object.fromEntries(finalEqList.map((e) => [e.id, e])));
 

@@ -1,10 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { equipmentApi } from '../api/equipmentApi'
 import Layout from '../components/Layout'
 import ReservationSidebar from '../components/ReservationSidebar'
 import {
-  SHOWCASE_EQUIPMENTS,
   CATEGORY_LABELS,
   getEquipmentImage,
 } from '../data/equipmentAssets'
@@ -16,6 +15,7 @@ import {
   ShieldCheck,
   Calendar,
   Tractor,
+  AlertCircle,
 } from 'lucide-react'
 import { addDays } from 'date-fns'
 
@@ -25,24 +25,45 @@ export default function EquipmentDetail() {
 
   const [equipment, setEquipment] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [startDate, setStartDate] = useState(() => addDays(new Date(), 1))
   const [endDate, setEndDate] = useState(() => addDays(new Date(), 4))
 
-  useEffect(() => {
+  const loadEquipment = useCallback(() => {
     let active = true
     setLoading(true)
+    setError(null)
     equipmentApi
       .getEquipmentById(id)
       .then((res) => {
         if (!active) return
+        if (!res?.data?.id) {
+          setEquipment(null)
+          setError({
+            type: 'not_found',
+            message: 'This equipment could not be found.',
+          })
+          return
+        }
         setEquipment(res.data)
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return
-        const fallback =
-          SHOWCASE_EQUIPMENTS.find((e) => String(e.id) === String(id)) ||
-          SHOWCASE_EQUIPMENTS[0]
-        setEquipment(fallback)
+        setEquipment(null)
+        const status = err?.response?.status
+        if (status === 404) {
+          setError({
+            type: 'not_found',
+            message: `Equipment #${id} does not exist or has been removed.`,
+          })
+        } else {
+          setError({
+            type: 'unavailable',
+            message:
+              err?.response?.data?.message ||
+              'Equipment service is temporarily unavailable. Please try again.',
+          })
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -52,11 +73,53 @@ export default function EquipmentDetail() {
     }
   }, [id])
 
+  useEffect(() => {
+    const cleanup = loadEquipment()
+    return cleanup
+  }, [loadEquipment])
+
   if (loading) {
     return (
       <Layout>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-          <div className="h-96 bg-white rounded-2xl border border-gray-200 animate-pulse" />
+          <div className="h-96 bg-white dark:bg-[#111713] rounded-2xl border border-gray-200 dark:border-white/10 animate-pulse" />
+        </div>
+      </Layout>
+    )
+  }
+
+  if (error || !equipment) {
+    return (
+      <Layout>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+          <div className="bg-white dark:bg-[#111713] rounded-2xl border border-red-200 dark:border-red-900/50 p-8 text-center space-y-3">
+            <AlertCircle size={32} className="text-red-500 mx-auto" />
+            <h1 className="font-display text-xl font-bold text-gray-900 dark:text-white">
+              {error?.type === 'not_found'
+                ? 'Equipment not found'
+                : 'Service temporarily unavailable'}
+            </h1>
+            <p className="text-sm text-gray-600 dark:text-gray-300 max-w-md mx-auto">
+              {error?.message || 'Unable to load equipment details.'}
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate('/explore')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-200 dark:border-white/15 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                <ChevronLeft size={14} />
+                Back to explore
+              </button>
+              <button
+                type="button"
+                onClick={loadEquipment}
+                className="px-4 py-2 rounded-lg bg-[#1B6B3A] hover:bg-[#15572F] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          </div>
         </div>
       </Layout>
     )
