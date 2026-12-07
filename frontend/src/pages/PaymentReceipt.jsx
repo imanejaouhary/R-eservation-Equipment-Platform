@@ -198,7 +198,7 @@ export default function PaymentReceipt() {
   const clientUser = payment?.user || currentUser || {}
   const startDate = payment?.reservation?.startDate
   const endDate = payment?.reservation?.endDate
-  const days = countDays(startDate, endDate)
+  const days = payment?.reservation?.days ?? countDays(startDate, endDate)
   const daysText = `${days} ${days > 1 ? 'jours' : 'jour'}`
 
   const periodText =
@@ -254,24 +254,19 @@ export default function PaymentReceipt() {
   const ownerAddress =
     [ownerInfo?.address, ownerInfo?.city].filter(Boolean).join(', ') || '—'
 
-  const currency = 'DH'
-  const pricePerDay = Number(eq?.pricePerDay ?? 0)
-  const notesStr = String(payment?.reservation?.notes || '').toLowerCase()
-  const hasOperator = Boolean(
-    payment?.reservation?.withOperator || notesStr.includes('operator')
-  )
-  const hasDelivery = Boolean(
-    payment?.reservation?.withDelivery || notesStr.includes('delivery')
-  )
-  const equipmentCost = pricePerDay > 0 ? Number((pricePerDay * days).toFixed(2)) : Number(payment?.amount || 0)
-  const operatorCost = hasOperator && pricePerDay > 0 ? 180 * days : 0
-  const deliveryCost = hasDelivery && pricePerDay > 0 ? 95 : 0
-  const subtotal = Number((equipmentCost + operatorCost + deliveryCost).toFixed(2))
-  const serviceFeeAmount = pricePerDay > 0 ? Math.round(subtotal * 0.05) : 0
+  const currency = payment?.reservation?.currency || 'DH'
+  const res = payment?.reservation
+  const hasBackendBreakdown = res?.subtotal != null && res?.serviceFee != null
   const amountTotal =
-    pricePerDay > 0
-      ? Number((subtotal + serviceFeeAmount).toFixed(2))
-      : Number(payment?.amount || 0)
+    payment?.amount != null
+      ? Number(payment.amount)
+      : Number(res?.totalPrice ?? 0)
+  const equipmentCost = hasBackendBreakdown
+    ? Number(res.equipmentCost ?? 0)
+    : amountTotal
+  const operatorCost = hasBackendBreakdown ? Number(res.operatorCost ?? 0) : 0
+  const deliveryCost = hasBackendBreakdown ? Number(res.deliveryCost ?? 0) : 0
+  const serviceFeeAmount = hasBackendBreakdown ? Number(res.serviceFee ?? 0) : 0
 
   const rentalPrice = formatAmountFr(equipmentCost)
   const serviceFee = formatAmountFr(serviceFeeAmount)
@@ -588,10 +583,12 @@ export default function PaymentReceipt() {
                         <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{formatAmountFr(deliveryCost)}</td>
                       </tr>
                     )}
-                    <tr>
-                      <td className="px-3.5 py-1.5 text-gray-700">Frais de service (5%)</td>
-                      <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{serviceFee}</td>
-                    </tr>
+                    {hasBackendBreakdown && (
+                      <tr>
+                        <td className="px-3.5 py-1.5 text-gray-700">Frais de service (5%)</td>
+                        <td className="px-3.5 py-1.5 text-right font-semibold text-gray-800">{serviceFee}</td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>

@@ -101,13 +101,18 @@ export default function ReservationSidebar({
       ? 1
       : 0
 
-  const pricePerDay = equipment?.pricePerDay ?? 0
-  const equipmentCost = pricePerDay * days
-  const operatorCost = withOperator ? 180 * days : 0
+  const pricePerDay = Number(equipment?.pricePerDay ?? 0)
+  const equipmentCost = Number((pricePerDay * days).toFixed(2))
+  const operatorCost = withOperator ? Number((180 * days).toFixed(2)) : 0
   const deliveryCost = withDelivery ? 95 : 0
-  const subtotal = equipmentCost + operatorCost + deliveryCost
-  const serviceFee = Math.round(subtotal * 0.05)
-  const total = subtotal + serviceFee
+  const subtotal = Number((equipmentCost + operatorCost + deliveryCost).toFixed(2))
+  const serviceFee = Number((subtotal * 0.05).toFixed(2))
+  const total = Number((subtotal + serviceFee).toFixed(2))
+  const formatDH = (val) =>
+    Number(val || 0).toLocaleString('fr-FR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const handleReserve = async () => {
     if (!equipment) return
@@ -131,6 +136,8 @@ export default function ReservationSidebar({
         equipmentId: equipment.id,
         startDate: `${format(startDate, 'yyyy-MM-dd')}T08:00:00`,
         endDate: `${format(effectiveEnd, 'yyyy-MM-dd')}T18:00:00`,
+        withOperator: Boolean(withOperator),
+        withDelivery: Boolean(withDelivery),
         notes: [
           withOperator ? 'With certified operator' : null,
           withDelivery ? 'Delivery to farm' : null,
@@ -390,27 +397,27 @@ export default function ReservationSidebar({
         <div className={`${compact ? 'py-2.5 space-y-1' : 'py-4 space-y-2'} text-xs`}>
           <div className="flex justify-between text-gray-600">
             <span>
-              {pricePerDay} DH × {days} {days === 1 ? 'day' : 'days'}
+              {formatDH(pricePerDay)} DH × {days} {days === 1 ? 'day' : 'days'}
             </span>
-            <span className="font-medium text-gray-900">{equipmentCost.toLocaleString()} DH</span>
+            <span className="font-medium text-gray-900">{formatDH(equipmentCost)} DH</span>
           </div>
           {withOperator && days > 0 && (
             <div className="flex justify-between text-gray-600">
               <span>
                 Operator · {days} {days === 1 ? 'day' : 'days'}
               </span>
-              <span className="font-medium text-gray-900">{operatorCost.toLocaleString()} DH</span>
+              <span className="font-medium text-gray-900">{formatDH(operatorCost)} DH</span>
             </div>
           )}
           {withDelivery && days > 0 && (
             <div className="flex justify-between text-gray-600">
               <span>Farm delivery</span>
-              <span className="font-medium text-gray-900">{deliveryCost} DH</span>
+              <span className="font-medium text-gray-900">{formatDH(deliveryCost)} DH</span>
             </div>
           )}
           <div className="flex justify-between text-gray-600">
             <span>Service fee (5%)</span>
-            <span className="font-medium text-gray-900">{serviceFee} DH</span>
+            <span className="font-medium text-gray-900">{formatDH(serviceFee)} DH</span>
           </div>
           <div className="flex items-baseline justify-between pt-2.5 border-t border-gray-100">
             <div>
@@ -418,7 +425,7 @@ export default function ReservationSidebar({
               <div className="text-[10px] text-gray-400">VAT included</div>
             </div>
             <div className="font-display font-extrabold text-xl text-gray-900">
-              {total.toLocaleString()} DH
+              {formatDH(total)} DH
             </div>
           </div>
         </div>

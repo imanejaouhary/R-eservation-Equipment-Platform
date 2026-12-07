@@ -40,7 +40,35 @@ public class Reservation {
     @Column(nullable = false)
     private ReservationStatus status;
 
+    @Column(precision = 10, scale = 2)
     private BigDecimal totalPrice;
+
+    private Boolean withOperator;
+
+    private Boolean withDelivery;
+
+    private Integer days;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal pricePerDay;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal equipmentCost;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal operatorCost;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal deliveryCost;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal subtotal;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal serviceFee;
+
+    @Column(length = 10)
+    private String currency;
 
     private String notes;
 

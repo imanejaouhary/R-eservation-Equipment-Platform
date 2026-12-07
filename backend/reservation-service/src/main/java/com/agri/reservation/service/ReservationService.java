@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
@@ -25,6 +26,11 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @Slf4j
 public class ReservationService {
+
+    private static final BigDecimal OPERATOR_DAILY_RATE = new BigDecimal("180.00");
+    private static final BigDecimal DELIVERY_FLAT_FEE = new BigDecimal("95.00");
+    private static final BigDecimal SERVICE_FEE_RATE = new BigDecimal("0.05");
+    private static final String DEFAULT_CURRENCY = "DH";
 
     private final ReservationRepository reservationRepository;
     private final UserClient userClient;
@@ -71,9 +77,10 @@ public class ReservationService {
                 reservation.getUserId(), reservation.getEquipmentId());
 
         if (reservation.getStartDate() != null && reservation.getEndDate() != null
-                && !reservation.getEndDate().isAfter(reservation.getStartDate())) {
+                && (reservation.getEndDate().toLocalDate().isBefore(reservation.getStartDate().toLocalDate())
+                || !reservation.getEndDate().isAfter(reservation.getStartDate()))) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "End date must be after start date.");
+                    HttpStatus.BAD_REQUEST, "End date must not be before start date.");
         }
 
         boolean overlaps = reservationRepository.existsOverlappingReservation(
@@ -86,17 +93,54 @@ public class ReservationService {
                     "This machine is already reserved for the selected dates.");
         }
 
-        // Vérification de l'équipement via Feign Client
+        // Récupération du tarif officiel depuis equipment-service (ne jamais faire confiance aux montants du frontend)
+        EquipmentDTO equipment;
         try {
-            EquipmentDTO equipment = equipmentClient.getEquipmentById(reservation.getEquipmentId());
-            if (equipment != null && equipment.getPricePerDay() != null) {
-                long days = ChronoUnit.DAYS.between(reservation.getStartDate(), reservation.getEndDate());
-                if (days <= 0) days = 1;
-                reservation.setTotalPrice(equipment.getPricePerDay().multiply(BigDecimal.valueOf(days)));
-            }
+            equipment = equipmentClient.getEquipmentById(reservation.getEquipmentId());
         } catch (Exception e) {
-            log.warn("Impossible de contacter le service équipement pour le calcul du prix: {}", e.getMessage());
+            log.error("Impossible de contacter le service équipement pour le calcul du prix: {}", e.getMessage());
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Unable to verify equipment pricing right now. Please try again.");
         }
+
+        if (equipment == null || equipment.getPricePerDay() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Equipment price per day is unavailable.");
+        }
+
+        long rawDays = ChronoUnit.DAYS.between(
+                reservation.getStartDate().toLocalDate(),
+                reservation.getEndDate().toLocalDate()) + 1;
+        int days = (int) Math.max(1L, rawDays);
+
+        boolean withOperator = Boolean.TRUE.equals(reservation.getWithOperator());
+        boolean withDelivery = Boolean.TRUE.equals(reservation.getWithDelivery());
+
+        BigDecimal pricePerDay = equipment.getPricePerDay().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal equipmentCost = pricePerDay.multiply(BigDecimal.valueOf(days)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal operatorCost = withOperator
+                ? OPERATOR_DAILY_RATE.multiply(BigDecimal.valueOf(days)).setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal deliveryCost = withDelivery
+                ? DELIVERY_FLAT_FEE
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal subtotal = equipmentCost.add(operatorCost).add(deliveryCost).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal serviceFee = subtotal.multiply(SERVICE_FEE_RATE).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalPrice = subtotal.add(serviceFee).setScale(2, RoundingMode.HALF_UP);
+
+        reservation.setWithOperator(withOperator);
+        reservation.setWithDelivery(withDelivery);
+        reservation.setDays(days);
+        reservation.setPricePerDay(pricePerDay);
+        reservation.setEquipmentCost(equipmentCost);
+        reservation.setOperatorCost(operatorCost);
+        reservation.setDeliveryCost(deliveryCost);
+        reservation.setSubtotal(subtotal);
+        reservation.setServiceFee(serviceFee);
+        reservation.setTotalPrice(totalPrice);
+        reservation.setCurrency(DEFAULT_CURRENCY);
 
         reservation.setStatus(ReservationStatus.PENDING);
         return reservationRepository.save(reservation);
@@ -110,22 +154,36 @@ public class ReservationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La réservation est déjà confirmée");
         }
 
-        try {
-            PaymentRequestDTO paymentRequest = PaymentRequestDTO.builder()
-                    .reservationId(reservation.getId())
-                    .userId(reservation.getUserId())
-                    .amount(reservation.getTotalPrice() != null ? reservation.getTotalPrice() : BigDecimal.ZERO)
-                    .paymentMethod(paymentMethod != null ? paymentMethod : "CARD")
-                    .build();
-
-            PaymentResponseDTO paymentResponse = paymentClient.processPayment(paymentRequest);
-            log.info("Paiement effectué avec succès: ID={}", paymentResponse.getId());
-            reservation.setStatus(ReservationStatus.CONFIRMED);
-        } catch (Exception e) {
-            log.error("Échec du paiement pour la réservation {}: {}", id, e.getMessage());
-            reservation.setStatus(ReservationStatus.CONFIRMED);
+        if (reservation.getTotalPrice() == null || reservation.getTotalPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le montant officiel de la réservation est invalide.");
         }
 
+        BigDecimal officialAmount = reservation.getTotalPrice().setScale(2, RoundingMode.HALF_UP);
+        PaymentRequestDTO paymentRequest = PaymentRequestDTO.builder()
+                .reservationId(reservation.getId())
+                .userId(reservation.getUserId())
+                .amount(officialAmount)
+                .paymentMethod(paymentMethod != null ? paymentMethod : "CARD")
+                .build();
+
+        PaymentResponseDTO paymentResponse;
+        try {
+            paymentResponse = paymentClient.processPayment(paymentRequest);
+        } catch (Exception e) {
+            log.error("Échec de l'appel au service de paiement pour la réservation {}: {}", id, e.getMessage());
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Payment service unavailable. Reservation remains pending.");
+        }
+
+        if (paymentResponse == null || !"SUCCESS".equalsIgnoreCase(paymentResponse.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.PAYMENT_REQUIRED,
+                    "Payment failed. Please try a different payment method.");
+        }
+
+        log.info("Paiement effectué avec succès: ID={}", paymentResponse.getId());
+        reservation.setStatus(ReservationStatus.CONFIRMED);
         return reservationRepository.save(reservation);
     }
 

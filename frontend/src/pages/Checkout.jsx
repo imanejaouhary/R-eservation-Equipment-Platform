@@ -224,32 +224,28 @@ export default function Checkout() {
 
   const eq = equipment || reservation?.equipment || {}
 
-  // Derived price breakdown using real equipment pricePerDay from DB & reservation.notes
-  const days = countDays(reservation?.startDate, reservation?.endDate)
+  // Official price breakdown returned by reservation-service (fallback to stored totalPrice for legacy rows)
+  const hasBackendBreakdown = reservation?.subtotal != null && reservation?.serviceFee != null
+  const days = reservation?.days ?? countDays(reservation?.startDate, reservation?.endDate)
   const pricePerDay = Number(
-    eq?.pricePerDay ?? reservation?.pricePerDay ?? 0
+    reservation?.pricePerDay ?? eq?.pricePerDay ?? 0
   )
-  const notesStr = String(reservation?.notes || '').toLowerCase()
-  const hasOperator = Boolean(
-    reservation?.withOperator || notesStr.includes('operator')
-  )
-  const hasDelivery = Boolean(
-    reservation?.withDelivery || notesStr.includes('delivery')
-  )
-  const equipmentCost = Number((pricePerDay * days).toFixed(2))
-  const operatorCost = Number(
-    reservation?.operatorCost ?? (hasOperator ? 180 * days : 0)
-  )
-  const deliveryCost = Number(
-    reservation?.deliveryCost ?? (hasDelivery ? 95 : 0)
-  )
-  const subtotal =
-    reservation?.subtotal != null
-      ? Number(reservation.subtotal)
-      : Number((equipmentCost + operatorCost + deliveryCost).toFixed(2))
-
-  const serviceFee = Math.round(subtotal * 0.05)
-  const total = Number((subtotal + serviceFee).toFixed(2))
+  const total =
+    reservation?.totalPrice != null
+      ? Number(reservation.totalPrice)
+      : Number((pricePerDay * days * 1.05).toFixed(2))
+  const equipmentCost = hasBackendBreakdown
+    ? Number(reservation.equipmentCost ?? 0)
+    : total
+  const operatorCost = hasBackendBreakdown
+    ? Number(reservation.operatorCost ?? 0)
+    : 0
+  const deliveryCost = hasBackendBreakdown
+    ? Number(reservation.deliveryCost ?? 0)
+    : 0
+  const serviceFee = hasBackendBreakdown
+    ? Number(reservation.serviceFee ?? 0)
+    : 0
   const serviceFeePct = 5
 
   const dateLabel =
@@ -854,12 +850,14 @@ export default function Checkout() {
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between text-gray-600">
-                  <span>Service fee ({serviceFeePct}%)</span>
-                  <span className="font-semibold text-gray-900">
-                    {formatMoney(serviceFee)}
-                  </span>
-                </div>
+                {hasBackendBreakdown && (
+                  <div className="flex justify-between text-gray-600">
+                    <span>Service fee ({serviceFeePct}%)</span>
+                    <span className="font-semibold text-gray-900">
+                      {formatMoney(serviceFee)}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex items-baseline justify-between pt-3.5 border-t border-gray-100 mt-3">
                   <div>

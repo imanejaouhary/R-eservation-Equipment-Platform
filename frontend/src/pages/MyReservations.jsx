@@ -229,7 +229,12 @@ export default function MyReservations() {
                           <div>
                             <div className="text-[11px] text-gray-400">Total price</div>
                             <div className="font-display font-extrabold text-[#1B6B3A] text-sm">
-                              {res.totalPrice != null ? `${res.totalPrice} DH` : '—'}
+                              {res.totalPrice != null
+                                ? `${Number(res.totalPrice).toLocaleString('fr-FR', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })} DH`
+                                : '—'}
                             </div>
                           </div>
                         </div>

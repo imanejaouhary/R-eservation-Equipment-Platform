@@ -277,7 +277,12 @@ export default function MyPayments() {
                           <div>
                             <div className="text-[11px] text-gray-400">Total</div>
                             <div className="font-display font-extrabold text-[#1B6B3A] text-sm">
-                              {amount != null ? `${Number(amount).toLocaleString()} DH` : '—'}
+                              {amount != null
+                                ? `${Number(amount).toLocaleString('fr-FR', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })} DH`
+                                : '—'}
                             </div>
                           </div>
                         </div>
