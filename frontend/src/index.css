@@ -3,6 +3,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: #F6F7F2;
@@ -98,6 +106,16 @@
 :where(.dark) select option {
   background-color: #131D17;
   color: #F3F4F6;
+}
+html:not(.dark) input:-webkit-autofill,
+html:not(.dark) input:-webkit-autofill:hover,
+html:not(.dark) input:-webkit-autofill:focus,
+html:not(.dark) textarea:-webkit-autofill,
+html:not(.dark) select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #F6F7F2 inset !important;
+  -webkit-text-fill-color: #111827 !important;
+  caret-color: #111827;
+  transition: background-color 5000s ease-in-out 0s;
 }
 :where(.dark) input:-webkit-autofill,
 :where(.dark) input:-webkit-autofill:hover,
