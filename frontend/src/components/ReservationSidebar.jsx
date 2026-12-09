@@ -1,4 +1,4 @@
-  import { useState } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ChevronLeft,
@@ -26,8 +26,10 @@ import {
   isBefore,
   differenceInCalendarDays,
   startOfDay,
+  parseISO,
 } from 'date-fns'
 import { reservationApi } from '../api/reservationApi'
+import { getBookedDateRanges } from '../utils/equipmentApprovals'
 import { CATEGORY_LABELS, getEquipmentImage } from '../data/equipmentAssets'
 import { useAuth } from '../context/AuthContext'
 
@@ -70,6 +72,65 @@ export default function ReservationSidebar({
   const [submitting, setSubmitting] = useState(false)
   const [successMsg, setSuccessMsg] = useState(null)
   const [errorMsg, setErrorMsg] = useState(null)
+  const [ownerBookedRanges, setOwnerBookedRanges] = useState([])
+
+  useEffect(() => {
+    if (!equipment?.id) {
+      setOwnerBookedRanges([])
+      return
+    }
+    let cancelled = false
+    if (equipment.ownerId) {
+      reservationApi
+        .getReservationsByOwner(equipment.ownerId)
+        .then((res) => {
+          if (cancelled) return
+          const list = Array.isArray(res?.data) ? res.data : []
+          const matched = list
+            .filter(
+              (b) =>
+                Number(b.equipmentId) === Number(equipment.id) &&
+                (b.status === 'CONFIRMED' || b.status === 'COMPLETED') &&
+                b.startDate &&
+                b.endDate
+            )
+            .map((b) => ({
+              startDate: String(b.startDate).slice(0, 10),
+              endDate: String(b.endDate).slice(0, 10),
+            }))
+          setOwnerBookedRanges(matched)
+        })
+        .catch(() => {
+          if (!cancelled) setOwnerBookedRanges([])
+        })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [equipment?.id, equipment?.ownerId])
+
+  const bookedRanges = useMemo(() => {
+    const localRanges = getBookedDateRanges(equipment?.id)
+    const merged = [...localRanges, ...ownerBookedRanges]
+    return merged.map((r) => ({
+      start: startOfDay(parseISO(r.startDate)),
+      end: startOfDay(parseISO(r.endDate)),
+    }))
+  }, [equipment?.id, ownerBookedRanges])
+
+  const isDayBooked = (day) => {
+    const d = startOfDay(day)
+    return bookedRanges.some(
+      (r) => !Number.isNaN(r.start.getTime()) && !Number.isNaN(r.end.getTime()) && isWithinInterval(d, r)
+    )
+  }
+
+  const rangeOverlapsBooked = (from, to) => {
+    if (!from || !to) return false
+    const start = isBefore(from, to) ? from : to
+    const end = isBefore(from, to) ? to : from
+    return eachDayOfInterval({ start: startOfDay(start), end: startOfDay(end) }).some(isDayBooked)
+  }
 
   const monthStart = startOfMonth(currentMonth)
   const monthEnd = endOfMonth(currentMonth)
@@ -79,18 +140,28 @@ export default function ReservationSidebar({
   const today = startOfDay(new Date())
 
   const handleDayClick = (day) => {
-    if (isBefore(day, today)) return
+    if (isBefore(day, today) || isDayBooked(day)) return
     setSuccessMsg(null)
     setErrorMsg(null)
 
     if (!startDate || (startDate && endDate)) {
       onDatesChange(day, null)
     } else if (isBefore(day, startDate)) {
-      onDatesChange(day, startDate)
+      if (rangeOverlapsBooked(day, startDate)) {
+        setErrorMsg('Some dates in that range are already reserved. Please pick free dates.')
+        onDatesChange(day, null)
+      } else {
+        onDatesChange(day, startDate)
+      }
     } else if (isSameDay(day, startDate)) {
       onDatesChange(day, day)
     } else {
-      onDatesChange(startDate, day)
+      if (rangeOverlapsBooked(startDate, day)) {
+        setErrorMsg('Some dates in that range are already reserved. Please pick free dates.')
+        onDatesChange(day, null)
+      } else {
+        onDatesChange(startDate, day)
+      }
     }
   }
 
@@ -255,9 +326,12 @@ export default function ReservationSidebar({
             ))}
             {daysInMonth.map((day) => {
               const isPast = isBefore(day, today)
-              const isStart = startDate && isSameDay(day, startDate)
-              const isEnd = endDate && isSameDay(day, endDate)
+              const isBooked = isDayBooked(day)
+              const isDisabled = isPast || isBooked
+              const isStart = !isDisabled && startDate && isSameDay(day, startDate)
+              const isEnd = !isDisabled && endDate && isSameDay(day, endDate)
               const inRange =
+                !isDisabled &&
                 startDate &&
                 endDate &&
                 isWithinInterval(day, { start: startDate, end: endDate }) &&
@@ -268,11 +342,14 @@ export default function ReservationSidebar({
                 <button
                   key={day.toISOString()}
                   type="button"
-                  disabled={isPast}
+                  disabled={isDisabled}
+                  title={isBooked ? 'Already reserved on this date' : undefined}
                   onClick={() => handleDayClick(day)}
                   className={`${compact ? 'h-7' : 'h-8'} w-full text-xs font-medium transition-all flex items-center justify-center ${
-                    isPast
-                      ? 'text-gray-300 cursor-not-allowed'
+                    isBooked
+                      ? 'bg-gray-200 dark:bg-white/10 text-gray-400 dark:text-gray-500 line-through rounded-lg cursor-not-allowed'
+                      : isPast
+                      ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
                       : isStart || isEnd
                       ? 'bg-[#1B6B3A] text-white font-bold rounded-lg shadow-2xs cursor-pointer'
                       : inRange
@@ -448,7 +525,11 @@ export default function ReservationSidebar({
         <button
           type="button"
           onClick={handleReserve}
-          disabled={submitting || !equipment.isAvailable}
+          disabled={
+            submitting ||
+            !startDate ||
+            rangeOverlapsBooked(startDate, endDate || startDate)
+          }
           className={`w-full bg-[#1B6B3A] hover:bg-[#15572F] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold text-sm ${compact ? 'py-2.5' : 'py-3'} rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs`}
         >
           {submitting ? (

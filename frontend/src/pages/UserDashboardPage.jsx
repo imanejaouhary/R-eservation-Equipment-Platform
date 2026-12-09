@@ -16,7 +16,7 @@ import { reservationApi } from '../api/reservationApi';
 import { equipmentApi } from '../api/equipmentApi';
 import { paymentApi } from '../api/paymentApi';
 import { getEquipmentImage } from '../data/equipmentAssets';
-import { isEquipmentApproved, isEquipmentBooked } from '../utils/equipmentApprovals';
+import { isEquipmentApproved } from '../utils/equipmentApprovals';
 
 const STATUS_BADGE = {
   PENDING: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50',
@@ -123,19 +123,7 @@ export default function UserDashboardPage() {
     .reduce((sum, b) => sum + Number(b.totalPrice || 0), 0);
   const totalSpent = Number((paymentsTotal + unrecordedCompletedTotal).toFixed(2));
 
-  const confirmedEquipmentIds = new Set(
-    bookings
-      .filter((b) => b.status === 'CONFIRMED')
-      .map((b) => String(b.equipmentId))
-  );
-
-  const availableEquipments = equipments.filter(
-    (eq) =>
-      isEquipmentApproved(eq.id) &&
-      eq.isAvailable !== false &&
-      !isEquipmentBooked(eq.id) &&
-      !confirmedEquipmentIds.has(String(eq.id))
-  );
+  const availableEquipments = equipments.filter((eq) => isEquipmentApproved(eq.id));
 
   const displayName =
     [currentUser?.firstName, currentUser?.lastName].filter(Boolean).join(' ') ||

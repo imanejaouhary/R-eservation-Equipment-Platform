@@ -85,6 +85,44 @@ export function isEquipmentBooked(id) {
   return getBookedEquipmentIds().includes(String(id));
 }
 
+const BOOKED_RANGES_KEY = 'agriloc-booked-ranges';
+
+export function getBookedDateRanges(id) {
+  if (id === undefined || id === null) return [];
+  try {
+    const raw = localStorage.getItem(BOOKED_RANGES_KEY);
+    if (raw) {
+      const map = JSON.parse(raw);
+      const list = map?.[String(id)];
+      return Array.isArray(list) ? list : [];
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+export function addBookedDateRange(id, startDate, endDate) {
+  if (id === undefined || id === null || !startDate || !endDate) return;
+  const startStr = String(startDate).slice(0, 10);
+  const endStr = String(endDate).slice(0, 10);
+  try {
+    const raw = localStorage.getItem(BOOKED_RANGES_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const key = String(id);
+    const existing = Array.isArray(map[key]) ? map[key] : [];
+    const duplicate = existing.some(
+      (r) => r.startDate === startStr && r.endDate === endStr
+    );
+    if (!duplicate) {
+      map[key] = [...existing, { startDate: startStr, endDate: endStr }];
+      localStorage.setItem(BOOKED_RANGES_KEY, JSON.stringify(map));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const CUSTOM_IMAGES_KEY = 'agriloc-equipment-images';
 
 export function getCustomEquipmentImage(id) {

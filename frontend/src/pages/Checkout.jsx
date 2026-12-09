@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { reservationApi } from '../api/reservationApi'
 import { paymentApi } from '../api/paymentApi'
-import { equipmentApi } from '../api/equipmentApi'
-import { markEquipmentBooked } from '../utils/equipmentApprovals'
+import { addBookedDateRange } from '../utils/equipmentApprovals'
 import { useAuth } from '../context/AuthContext'
 import Layout from '../components/Layout'
 import { getEquipmentImage } from '../data/equipmentAssets'
@@ -303,13 +302,8 @@ export default function Checkout() {
       await paymentApi.confirmReservation(reservationId, { paymentMethod })
 
       const eqId = reservation?.equipmentId || eq?.id
-      if (eqId) {
-        markEquipmentBooked(eqId)
-        try {
-          await equipmentApi.updateAvailability(eqId, false)
-        } catch {
-          // ignore if client role is not permitted to patch equipment directly
-        }
+      if (eqId && reservation?.startDate && reservation?.endDate) {
+        addBookedDateRange(eqId, reservation.startDate, reservation.endDate)
       }
 
       try {

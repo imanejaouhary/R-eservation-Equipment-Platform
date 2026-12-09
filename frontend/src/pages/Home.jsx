@@ -4,7 +4,7 @@ import { equipmentApi } from '../api/equipmentApi'
 import { getPublicAgencies } from '../api/userApi'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
-import { isEquipmentApproved, isEquipmentBooked } from '../utils/equipmentApprovals'
+import { isEquipmentApproved, getBookedDateRanges } from '../utils/equipmentApprovals'
 import Layout from '../components/Layout'
 import HeroSection from '../components/HeroSection'
 import CustomSelect from '../components/CustomSelect'
@@ -48,7 +48,6 @@ const CATEGORIES = [
 ]
 
 function enrichEquipment(eq, _idx, agencyMap = {}) {
-  const booked = isEquipmentBooked(eq.id)
   const agency = eq.ownerId ? agencyMap[String(eq.ownerId)] : null
   return {
     ...eq,
@@ -58,7 +57,7 @@ function enrichEquipment(eq, _idx, agencyMap = {}) {
       eq.ownerName ||
       (eq.ownerId ? `Agency #${eq.ownerId}` : 'Agricultural Agency'),
     ownerLogo: agency?.logoUrl || eq.ownerLogo || null,
-    isAvailable: booked ? false : eq.isAvailable,
+    isAvailable: eq.isAvailable !== false || isEquipmentApproved(eq.id),
     imageUrl: eq.imageUrl || getEquipmentImage(eq),
     specs:
       eq.specs ||
@@ -85,28 +84,21 @@ function MachineCard({
   onToggleAvailability,
   togglingId,
 }) {
-  const isLocked = eq.isAvailable === false
+  const hasBookedDates = getBookedDateRanges(eq.id).length > 0
   return (
     <article
-      onClick={!isLocked ? onOpenDetail : undefined}
-      role={!isLocked ? 'button' : undefined}
-      tabIndex={!isLocked ? 0 : undefined}
-      onKeyDown={
-        !isLocked
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                onOpenDetail()
-              }
-            }
-          : undefined
-      }
-      aria-disabled={isLocked}
-      className={`bg-white dark:bg-[#111A15] rounded-lg border transition-all overflow-hidden group ${
-        isLocked
-          ? 'border-gray-200 dark:border-white/10 opacity-75 cursor-not-allowed'
-          : 'border-gray-200 dark:border-white/10 hover:border-[#1B6B3A]/60 dark:hover:border-emerald-500/50 cursor-pointer'
-      } ${listView ? 'flex flex-col sm:flex-row' : 'flex flex-col'}`}
+      onClick={onOpenDetail}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpenDetail()
+        }
+      }}
+      className={`bg-white dark:bg-[#111A15] rounded-lg border border-gray-200 dark:border-white/10 hover:border-[#1B6B3A]/60 dark:hover:border-emerald-500/50 transition-all overflow-hidden group cursor-pointer ${
+        listView ? 'flex flex-col sm:flex-row' : 'flex flex-col'
+      }`}
     >
       {/* Photo */}
       <div
@@ -149,8 +141,8 @@ function MachineCard({
               <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-gray-400">
                 <span>{CATEGORY_LABELS[eq.category] || eq.category}</span>
                 <span>·</span>
-                <span className={!isLocked ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
-                  {!isLocked ? 'Available' : 'Reserved'}
+                <span className={hasBookedDates ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                  {hasBookedDates ? 'Partially booked' : 'Available'}
                 </span>
               </div>
               <h3 className="font-display font-bold text-gray-900 dark:text-white text-base leading-snug mt-0.5 group-hover:text-[#1B6B3A] dark:group-hover:text-emerald-400 transition-colors truncate">
@@ -202,16 +194,10 @@ function MachineCard({
             </div>
           </div>
 
-          {isLocked ? (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500 dark:text-red-400 shrink-0">
-              Reserved
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 dark:text-gray-400 group-hover:text-[#1B6B3A] dark:group-hover:text-emerald-400 transition-colors shrink-0">
-              View details
-              <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 dark:text-gray-400 group-hover:text-[#1B6B3A] dark:group-hover:text-emerald-400 transition-colors shrink-0">
+            View details
+            <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
         </div>
 
         {canManage && (
@@ -420,9 +406,7 @@ export default function Home() {
   }
 
   const categoryCounts = useMemo(() => {
-    const base = equipments.filter(
-      (e) => isEquipmentApproved(e.id) && e.isAvailable !== false && !isEquipmentBooked(e.id)
-    )
+    const base = equipments.filter((e) => isEquipmentApproved(e.id))
     const counts = { ALL: base.length }
     for (const eq of base) {
       if (eq.category) {
