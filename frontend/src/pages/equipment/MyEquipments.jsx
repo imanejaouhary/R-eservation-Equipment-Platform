@@ -187,10 +187,11 @@ export default function MyEquipments({ ownerId = null }) {
           setTotalElements(0)
         }
       } catch (err) {
-        const msg =
-          err.response?.data?.message ||
-          err.message ||
-          'Unable to load your agricultural equipment. Please check if the backend is running.'
+        const isServiceDown = !err.response || err.response.status >= 500
+        const msg = isServiceDown
+          ? "The equipment catalog is temporarily unavailable. Your bookings, payments, and account settings remain accessible — please try again in a moment."
+          : err.response?.data?.message ||
+            "We couldn't load your equipment list right now. Please try again."
         setError(msg)
         setEquipments([])
         setStats({ total: 0, available: 0, unavailable: 0 })
@@ -707,16 +708,22 @@ export default function MyEquipments({ ownerId = null }) {
 
             {/* ── ERROR STATE ── */}
             {error && (
-              <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-2xl p-5 mb-6 shadow-2xs">
-                <AlertCircle size={20} className="shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <h3 className="font-semibold text-sm">Failed to retrieve equipment</h3>
-                  <p className="text-xs text-red-600 mt-1">{error}</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 rounded-lg p-5 mb-6">
+                <div className="flex items-start gap-3">
+                  <AlertCircle size={20} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                  <div>
+                    <h3 className="font-semibold text-sm text-amber-950 dark:text-amber-100">
+                      Equipment service temporarily unavailable
+                    </h3>
+                    <p className="text-xs text-amber-800 dark:text-amber-200/85 mt-1 leading-relaxed">
+                      {error}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={handleRefreshAll}
-                  className="text-xs font-semibold underline hover:text-red-900 cursor-pointer"
+                  className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-white/10 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-white/15 transition-colors cursor-pointer shrink-0"
                 >
                   Retry
                 </button>
