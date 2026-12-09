@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Layout from '../../components/Layout'
 import { equipmentApi } from '../../api/equipmentApi'
-import { setEquipmentApproval } from '../../utils/equipmentApprovals'
+import { setEquipmentApproval, saveCustomEquipmentImage } from '../../utils/equipmentApprovals'
 import { readAndCompressImage } from '../../utils/imageUpload'
 import { toast } from 'sonner'
 import { useAuth } from '../../context/AuthContext'
@@ -220,13 +220,15 @@ export default function AddEquipment({
     setServerError(null)
 
     try {
+      const rawImageUrl = formData.imageUrl.trim()
+      const isDataUrl = rawImageUrl.startsWith('data:image/')
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim() || null,
         category: formData.category,
         pricePerDay: parseFloat(formData.pricePerDay),
         location: formData.location.trim() || null,
-        imageUrl: formData.imageUrl.trim() || null,
+        imageUrl: isDataUrl ? null : rawImageUrl || null,
         horsePower: String(formData.horsePower ?? '').trim() !== '' ? Number(String(formData.horsePower).trim()) : null,
         year: String(formData.year ?? '').trim() !== '' ? Number(String(formData.year).trim()) : null,
         instantBook: Boolean(formData.instantBook),
@@ -240,6 +242,9 @@ export default function AddEquipment({
 
       if (created?.id) {
         setEquipmentApproval(created.id, 'PENDING')
+        if (isDataUrl) {
+          saveCustomEquipmentImage(created.id, rawImageUrl)
+        }
       }
       toast.info('Machine submitted! Waiting for Admin approval before publishing.')
 

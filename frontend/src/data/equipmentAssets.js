@@ -1,3 +1,5 @@
+import { getCustomEquipmentImage } from '../utils/equipmentApprovals'
+
 export const CATEGORY_IMAGES = {
   TRACTOR:
     'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=900&q=80',
@@ -29,6 +31,8 @@ export const CATEGORY_LABELS = {
 }
 
 export function getEquipmentImage(eq) {
+  const custom = getCustomEquipmentImage(eq?.id)
+  if (custom) return custom
   if (eq?.imageUrl) return eq.imageUrl
   return CATEGORY_IMAGES[eq?.category] || CATEGORY_IMAGES.TRACTOR
 }

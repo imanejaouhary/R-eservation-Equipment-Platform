@@ -84,3 +84,35 @@ export function isEquipmentBooked(id) {
   if (id === undefined || id === null) return false;
   return getBookedEquipmentIds().includes(String(id));
 }
+
+const CUSTOM_IMAGES_KEY = 'agriloc-equipment-images';
+
+export function getCustomEquipmentImage(id) {
+  if (id === undefined || id === null) return '';
+  try {
+    const raw = localStorage.getItem(CUSTOM_IMAGES_KEY);
+    if (raw) {
+      const map = JSON.parse(raw);
+      return map?.[String(id)] || '';
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return '';
+}
+
+export function saveCustomEquipmentImage(id, dataUrl) {
+  if (id === undefined || id === null) return;
+  try {
+    const raw = localStorage.getItem(CUSTOM_IMAGES_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    if (dataUrl) {
+      map[String(id)] = dataUrl;
+    } else {
+      delete map[String(id)];
+    }
+    localStorage.setItem(CUSTOM_IMAGES_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}

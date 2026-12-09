@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Layout from '../../components/Layout'
 import { equipmentApi } from '../../api/equipmentApi'
+import { saveCustomEquipmentImage, getCustomEquipmentImage } from '../../utils/equipmentApprovals'
 import { readAndCompressImage } from '../../utils/imageUpload'
 import { useAuth } from '../../context/AuthContext'
 import { normalizeRole } from '../../utils/roleRoutes'
@@ -168,7 +169,7 @@ export default function EditEquipment({
           ? eq.status
           : 'OPERATIONAL'
 
-        const initialImageUrl = eq.imageUrl || ''
+        const initialImageUrl = getCustomEquipmentImage(eq.id) || eq.imageUrl || ''
 
         setFormData({
           name: eq.name || '',
@@ -353,13 +354,15 @@ export default function EditEquipment({
     setServerError(null)
 
     try {
+      const rawImageUrl = formData.imageUrl.trim()
+      const isDataUrl = rawImageUrl.startsWith('data:image/')
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim(),
         category: formData.category,
         pricePerDay: parseFloat(formData.pricePerDay),
         location: formData.location.trim(),
-        imageUrl: formData.imageUrl.trim(),
+        imageUrl: isDataUrl ? '' : rawImageUrl,
         horsePower: String(formData.horsePower ?? '').trim() !== '' ? Number(String(formData.horsePower).trim()) : null,
         year: String(formData.year ?? '').trim() !== '' ? Number(String(formData.year).trim()) : null,
         instantBook: Boolean(formData.instantBook),
@@ -370,6 +373,7 @@ export default function EditEquipment({
 
       const res = await equipmentApi.updateEquipment(validEquipmentId, payload)
       const updated = res.data
+      saveCustomEquipmentImage(validEquipmentId, isDataUrl ? rawImageUrl : '')
 
       // Sync form state with real persisted backend values (respecting null-preserving numeric fields)
       if (updated) {
