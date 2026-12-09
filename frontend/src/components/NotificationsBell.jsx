@@ -175,10 +175,13 @@ export default function NotificationsBell() {
                 tone: 'amber',
               });
             } else if (st === 'REJECTED') {
+              const reason = approvals[String(eq.id)]?.reason
               list.push({
                 id: `agency-eq-rej-${eq.id}`,
-                title: 'Machine rejected',
-                body: `"${eq.name}" was rejected by Admin.`,
+                title: 'Machine rejected — action needed',
+                body: reason
+                  ? `"${eq.name}": ${reason}`
+                  : `"${eq.name}" was rejected by Admin.`,
                 link: '/equipments/manage',
                 icon: Tractor,
                 tone: 'red',

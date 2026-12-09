@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Layout from '../../components/Layout'
 import { equipmentApi } from '../../api/equipmentApi'
-import { saveCustomEquipmentImage, getCustomEquipmentImage } from '../../utils/equipmentApprovals'
+import { saveCustomEquipmentImage, getCustomEquipmentImage, getEquipmentApproval, setEquipmentApproval } from '../../utils/equipmentApprovals'
 import { readAndCompressImage } from '../../utils/imageUpload'
 import { useAuth } from '../../context/AuthContext'
 import { normalizeRole } from '../../utils/roleRoutes'
@@ -356,6 +356,7 @@ export default function EditEquipment({
     try {
       const rawImageUrl = formData.imageUrl.trim()
       const isDataUrl = rawImageUrl.startsWith('data:image/')
+      const wasRejected = getEquipmentApproval(validEquipmentId).status === 'REJECTED'
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim(),
@@ -367,13 +368,16 @@ export default function EditEquipment({
         year: String(formData.year ?? '').trim() !== '' ? Number(String(formData.year).trim()) : null,
         instantBook: Boolean(formData.instantBook),
         status: formData.status,
-        isAvailable: formData.status === 'OPERATIONAL' ? Boolean(formData.isAvailable) : false,
+        isAvailable: wasRejected ? false : formData.status === 'OPERATIONAL' ? Boolean(formData.isAvailable) : false,
         ownerId: validOwnerId,
       }
 
       const res = await equipmentApi.updateEquipment(validEquipmentId, payload)
       const updated = res.data
       saveCustomEquipmentImage(validEquipmentId, isDataUrl ? rawImageUrl : '')
+      if (wasRejected) {
+        setEquipmentApproval(validEquipmentId, 'PENDING', '')
+      }
 
       // Sync form state with real persisted backend values (respecting null-preserving numeric fields)
       if (updated) {

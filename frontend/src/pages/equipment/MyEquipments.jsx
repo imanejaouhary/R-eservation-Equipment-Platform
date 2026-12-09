@@ -864,6 +864,13 @@ export default function MyEquipments({ ownerId = null }) {
 
                           {/* Content Info */}
                           <div className="p-4">
+                            {getEquipmentApproval(eq.id).status === 'REJECTED' &&
+                              getEquipmentApproval(eq.id).reason && (
+                                <div className="mb-3 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-[11px] text-red-700 dark:text-red-300">
+                                  <span className="font-semibold">Admin feedback:</span>{' '}
+                                  {getEquipmentApproval(eq.id).reason}
+                                </div>
+                              )}
                             <div className="flex items-start justify-between gap-2">
                               <h3 className="font-display font-bold text-gray-900 text-base leading-snug line-clamp-1">
                                 {eq.name}
