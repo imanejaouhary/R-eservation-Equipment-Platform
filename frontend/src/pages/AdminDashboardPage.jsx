@@ -37,8 +37,8 @@ function DonutChart({ items, centerLabel, centerValue }) {
   let cumulative = 0;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-5">
-      <div className="relative w-32 h-32 shrink-0">
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative w-28 h-28 shrink-0">
         <svg viewBox="0 0 110 110" className="w-full h-full -rotate-90">
           <circle
             cx="55"
