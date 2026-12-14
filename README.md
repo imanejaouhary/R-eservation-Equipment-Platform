@@ -1,4 +1,4 @@
-# 🚜 AGRILOC-Reservation-Equipment-Platform
+# 🚜 AGRILOC-equipment reservation and rental
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.3-brightgreen?logo=springboot)
@@ -8,81 +8,81 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
 
-Plateforme web de **réservation et de location d'équipements** reposant sur une architecture **microservices Spring Boot / Spring Cloud** et une interface **React + Vite**. Elle permet aux utilisateurs de rechercher et réserver des équipements, aux agences de gérer leur parc et leurs paiements, et aux administrateurs de superviser la plateforme.
+Web platform for **equipment reservation and rental** built on a **Spring Boot / Spring Cloud microservices** architecture and a **React + Vite** frontend. It enables users to search and book equipment, agencies to manage their fleet and payments, and administrators to oversee the platform.
 
 ---
 
-## ✨ Fonctionnalités principales
+## ✨ Key Features
 
-- **Authentification & Comptes** : Inscription, connexion sécurisée (JWT), vérification d'adresse e-mail et gestion du profil utilisateur.
-- **Catalogue d'équipements** : Consultation des équipements disponibles, fiches détaillées, gestion des favoris et localisation cartographique (`Leaflet`).
-- **Gestion de parc (Agences)** : Ajout, modification et suivi des équipements (`AddEquipment`, `EditEquipment`, `MyEquipments`), tableau de bord agence et suivi des paiements.
-- **Réservations & Paiements** : Tunnel de réservation et de paiement (`Checkout`), historique des réservations, suivi des paiements et génération de reçus.
-- **Réclamations** : Dépôt et suivi des réclamations par les utilisateurs.
-- **Administration** : Espace administrateur protégé par code d'accès (`ADMIN_ACCESS_CODE`) pour la validation des comptes/approbations, la gestion des utilisateurs, des paiements et des réclamations.
+- **Authentication & Accounts**: Registration, secure login (JWT), email verification, and user profile management.
+- **Equipment Catalog**: Browse available equipment, view detailed listings, manage favorites, and explore locations on an interactive map (`Leaflet`).
+- **Fleet Management (Agencies)**: Add, edit, and track equipment (`AddEquipment`, `EditEquipment`, `MyEquipments`), agency dashboard, and payment tracking.
+- **Reservations & Payments**: Booking and payment flow (`Checkout`), reservation history, payment tracking, and receipt generation.
+- **Claims / Complaints**: Submit and track user claims (`ReclamationsPage`).
+- **Administration**: Admin portal protected by an access code (`ADMIN_ACCESS_CODE`) for account approvals, user management, payments, and claims handling.
 
 ---
 
-## 🛠️ Stack technique
+## 🛠️ Tech Stack
 
-| Couche | Technologies |
+| Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 19, Vite 8, Tailwind CSS 4, React Router DOM 7, Axios, Leaflet, Lucide React, Sonner, date-fns |
 | **Backend** | Java 21, Spring Boot 4.1.3, Spring Cloud 2025.1.4 (Eureka, Config Server, API Gateway), Spring Security + JWT (`jjwt`) |
-| **Base de données** | PostgreSQL 16 (`user_db`, `equipment_db`, `reservation_db`, `payment_db`) |
-| **DevOps & Outils** | Docker, Docker Compose, Nginx (frontend), Mailpit (serveur SMTP de test local) |
+| **Database** | PostgreSQL 16 (`user_db`, `equipment_db`, `reservation_db`, `payment_db`) |
+| **DevOps & Tools** | Docker, Docker Compose, Nginx (frontend), Mailpit (local SMTP testing server) |
 
 ---
 
-## 🏗️ Architecture du projet
+## 🏗️ Project Architecture
 
 ```text
 R-eservation-Equipment-Platform/
 ├── backend/
-│   ├── discovery-server/      # Serveur de découverte Eureka (port 8761)
-│   ├── config-server/         # Serveur de configuration centralisée (port 8888)
-│   ├── api-gateway/           # Passerelle API Spring Cloud Gateway (port 8080)
-│   ├── user-service/          # Gestion des utilisateurs, auth & JWT (port 8081)
-│   ├── equipment-service/     # Gestion du catalogue d'équipements (port 8082)
-│   ├── reservation-service/   # Gestion des réservations (port 8083)
-│   └── payment-service/       # Gestion des paiements (port 8084)
-├── frontend/                  # Application React + Vite servie via Nginx (port 5173)
-├── postgres-init/             # Script SQL d'initialisation des bases PostgreSQL
-├── infra/                     # Ressources et configurations d'infrastructure
-├── docs/                      # Contrats d'API et schémas d'architecture
+│   ├── discovery-server/      # Eureka discovery server (port 8761)
+│   ├── config-server/         # Centralized configuration server (port 8888)
+│   ├── api-gateway/           # Spring Cloud Gateway API gateway (port 8080)
+│   ├── user-service/          # User management, auth & JWT (port 8081)
+│   ├── equipment-service/     # Equipment catalog management (port 8082)
+│   ├── reservation-service/   # Reservation management (port 8083)
+│   └── payment-service/       # Payment management (port 8084)
+├── frontend/                  # React + Vite app served via Nginx (port 5173)
+├── postgres-init/             # SQL initialization script for PostgreSQL databases
+├── infra/                     # Infrastructure resources and configurations
+├── docs/                      # API contracts and architecture diagrams
 │   ├── api-contracts/
 │   └── architecture/
-├── docker-compose.yml         # Orchestration complète des services
-├── .env.example               # Modèle des variables d'environnement
-├── POSTGRES_SETUP.md          # Guide détaillé de configuration PostgreSQL
-├── INFRASTRUCTURE_CHANGES.md  # Notes sur les évolutions d'infrastructure
-└── GIT_GUIDE.md               # Bonnes pratiques Git pour l'équipe
+├── docker-compose.yml         # Full service orchestration
+├── .env.example               # Environment variables template
+├── POSTGRES_SETUP.md          # Detailed PostgreSQL setup guide
+├── INFRASTRUCTURE_CHANGES.md  # Infrastructure change notes
+└── GIT_GUIDE.md               # Team Git workflow guidelines
 ```
 
 ---
 
-## 📋 Prérequis
+## 📋 Prerequisites
 
-- [Docker](https://www.docker.com/) & **Docker Compose** (recommandé pour lancer toute la stack)
+- [Docker](https://www.docker.com/) & **Docker Compose** (recommended to run the full stack)
 - **Git**
-- *(Optionnel, pour le développement local hors Docker)* :
-  - **Node.js** & **npm** (pour `frontend/`)
-  - **Java 21** & **Maven** (pour les microservices `backend/`)
+- *(Optional, for local development outside Docker)*:
+  - **Node.js** & **npm** (for `frontend/`)
+  - **Java 21** & **Maven** (for `backend/` microservices)
 
 ---
 
-## 🚀 Installation et lancement rapide
+## 🚀 Installation & Quick Start
 
-### 1. Cloner le dépôt
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/imanejaouhary/R-eservation-Equipment-Platform.git
 cd R-eservation-Equipment-Platform
 ```
 
-### 2. Configurer les variables d'environnement
+### 2. Configure environment variables
 
-Copiez le fichier `.env.example` vers `.env` à la racine du projet et renseignez vos valeurs locales :
+Copy `.env.example` to `.env` at the root of the project and fill in your local values:
 
 ```bash
 # Linux / macOS / Git Bash
@@ -94,34 +94,34 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-> **Important :** La variable `POSTGRES_PASSWORD` est obligatoire dans `.env` pour que Docker Compose démarre. Ne versionnez jamais votre fichier `.env` sur GitHub.
+> **Important:** `POSTGRES_PASSWORD` is required in `.env` for Docker Compose to start. Never commit your `.env` file to GitHub.
 
-### 3. Lancer la plateforme avec Docker Compose
+### 3. Start the platform with Docker Compose
 
 ```bash
 docker compose up --build -d
 ```
 
-Vérifier l'état des conteneurs :
+Check container status:
 
 ```bash
 docker compose ps
 ```
 
-### 4. Accéder aux services
+### 4. Access the services
 
-| Service | URL locale |
+| Service | Local URL |
 | :--- | :--- |
-| **Frontend (Application Web)** | http://localhost:5173 |
+| **Frontend (Web App)** | http://localhost:5173 |
 | **API Gateway** | http://localhost:8080 |
 | **Eureka Discovery Server** | http://localhost:8761 |
 | **Config Server** | http://localhost:8888 |
-| **Mailpit (Interface Web SMTP)** | http://localhost:8025 |
-| **PostgreSQL** | `127.0.0.1:5433` (par défaut) |
+| **Mailpit (SMTP Web UI)** | http://localhost:8025 |
+| **PostgreSQL** | `127.0.0.1:5433` (default) |
 
-### 5. Lancement en local sans Docker *(optionnel)*
+### 5. Run locally without Docker *(optional)*
 
-**Frontend :**
+**Frontend:**
 
 ```bash
 cd frontend
@@ -129,40 +129,36 @@ npm install
 npm run dev
 ```
 
-**Backend (par microservice) :**
+**Backend (per microservice):**
 
 ```bash
-cd backend/<nom-du-service>
+cd backend/<service-name>
 ./mvnw spring-boot:run
 ```
 
-> Pour plus de détails sur la base de données, consultez [POSTGRES_SETUP.md](./POSTGRES_SETUP.md).
+> For more details on the database setup, see [POSTGRES_SETUP.md](./POSTGRES_SETUP.md).
 
 ---
 
-## ⚙️ Variables d'environnement
+## ⚙️ Environment Variables
 
-Principales variables à configurer dans `.env` (voir [.env.example](./.env.example)) :
+Main variables to configure in `.env` (see [.env.example](./.env.example)):
 
-| Variable | Description | Valeur par défaut (`docker-compose.yml`) |
+| Variable | Description | Default (`docker-compose.yml`) |
 | :--- | :--- | :--- |
-| `POSTGRES_DB` | Nom de la base principale (`equipment-service`) | `equipment_db` |
-| `POSTGRES_USER` | Utilisateur PostgreSQL | `equipment_user` |
-| `POSTGRES_PASSWORD` | Mot de passe PostgreSQL *(obligatoire)* | — |
-| `POSTGRES_PORT` | Mapping port hôte vers PostgreSQL | `127.0.0.1:5433` |
-| `APP_FRONTEND_URL` | URL du frontend utilisée par les services | `http://localhost:5173` |
-| `ADMIN_ACCESS_CODE` | Code d'accès au portail administrateur | — |
-| `MAIL_HOST` | Hôte du serveur SMTP | `mailpit` *(user)* / `sandbox.smtp.mailtrap.io` *(reservation)* |
-| `MAIL_PORT` | Port du serveur SMTP | `1025` *(user)* / `2525` *(reservation)* |
-| `MAIL_USERNAME` | Identifiant SMTP *(si requis)* | — |
-| `MAIL_PASSWORD` | Mot de passe SMTP *(si requis)* | — |
+| `POSTGRES_DB` | Main database name (`equipment-service`) | `equipment_db` |
+| `POSTGRES_USER` | PostgreSQL username | `equipment_user` |
+| `POSTGRES_PASSWORD` | PostgreSQL password *(required)* | — |
+| `POSTGRES_PORT` | Host port mapping to PostgreSQL | `127.0.0.1:5433` |
+| `APP_FRONTEND_URL` | Frontend URL used by backend services | `http://localhost:5173` |
+| `ADMIN_ACCESS_CODE` | Access code for the admin portal | — |
+| `MAIL_HOST` | SMTP server host | `mailpit` *(user)* / `sandbox.smtp.mailtrap.io` *(reservation)* |
+| `MAIL_PORT` | SMTP server port | `1025` *(user)* / `2525` *(reservation)* |
+| `MAIL_USERNAME` | SMTP username *(if required)* | — |
+| `MAIL_PASSWORD` | SMTP password *(if required)* | — |
 
 ---
 
+## 📄 License
 
-
-
-## 📄 Licence
-
-© 2026 **AGRILOC** — Tous droits réservés (*All Rights Reserved*).
-
+© 2026 **AGRILOC** — All Rights Reserved.
