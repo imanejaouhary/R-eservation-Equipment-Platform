@@ -1,4 +1,4 @@
-# 🚜 R-eservation-Equipment-Platform
+# 🚜 AGRILOC-Reservation-Equipment-Platform
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.3-brightgreen?logo=springboot)
